@@ -12,7 +12,7 @@ Ett äventyrsspel av Atlas. Du är på Saturnus måne Titan och ska fånga alien
 | Mus | Titta |
 | Håll vänsterklick | Sug upp aliens |
 | Högerklick eller E | Skjut iväg aliens |
-| F (eller klicka) | Bygg ett magnetfält, öppna dess meny (övervåning, nattäcke, ta bort) eller sov i rymdskeppets säng |
+| F (eller klicka) | Bygg ett magnetfält eller en trädgård, öppna menyn (övervåning, nattäcke, ta bort) eller sov i rymdskeppets säng |
 | B | Öppna alienboken |
 | 1-5 eller mushjul | Välj ruta i hotbaren |
 | Mellanslag | Hoppa |
@@ -23,4 +23,4 @@ Ett äventyrsspel av Atlas. Du är på Saturnus måne Titan och ska fånga alien
 
 **Spara:** spelet sparar sig självt i webbläsaren. Det finns 20 sparplatser i huvudmenyn.
 
-**Filerna:** `spel.js` är själva spelet, `effekter.js` är animationerna, `liv.js` rör ögon, munnar och fötter, `hunger.js` bestämmer när aliens blir hungriga och sura, `grotta.js` är labbet i berget, `musik.js` är musiken och vattenljuden, `bok.js` är alienboken, `film.js` är filmen med MR. Anton och roboten 6-78 som visas i en ny värld, `figurer.js` bygger dem, `former.js` gjuter mjuka former som handen och ansiktet, `meny.js` är menyn och sparplatserna, `sprak.js` byter språk och mappen `sprak` har en fil för varje språk (13 språk med svenska).
+**Filerna:** `spel.js` är själva spelet, `effekter.js` är animationerna, `liv.js` rör ögon, munnar och fötter, `hunger.js` bestämmer när aliens blir hungriga och sura, `grotta.js` är labbet i berget, `odling.js` är trädgården där man odlar mat, `musik.js` är musiken och vattenljuden, `bok.js` är alienboken, `film.js` är filmen med MR. Anton och roboten 6-78 som visas i en ny värld, `figurer.js` bygger dem, `former.js` gjuter mjuka former som handen och ansiktet, `meny.js` är menyn och sparplatserna, `sprak.js` byter språk och mappen `sprak` har en fil för varje språk (13 språk med svenska).

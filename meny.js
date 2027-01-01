@@ -28,6 +28,7 @@ function spara() {
     spelare: { x: spelare.x, z: spelare.z, yaw: spelare.yaw },
     hotbar: hotbar.map(r => [r.typ, r.antal]), vald,
     bok: hittade, falten: falten.map(f => f.niva), morka: falten.map(f => f.mork),
+    odling: falten.map(f => f.odling && [f.odling, ...f.vaxter.map(s => +s.vaxt.toFixed(2))]),
     aliens: aliens.filter(a => a.lage === 'hemma' || a.lage === 'flyger').map(a => [a.sortnamn, falten.indexOf(a.falt), a.vaning, Math.round(a.ljus), Math.round(a.hunger)]),
     hunger: aliens.filter(a => a.lage === 'hotbar' || a.lage === 'sugs').map(a => [a.sortnamn, Math.round(a.hunger)]),   // de i hotbaren
   }));
@@ -37,7 +38,7 @@ function aterstall(d) {
   if (!d || d.tranar) d = null;                       // träningen börjar alltid från början
   for (const a of [...aliens]) taBortAlien(a);
   for (const m of [...losMat]) taBortMat(m);
-  falten.forEach((f, i) => { sattNiva(f, d ? d.falten[i] || 0 : i === 0 ? 1 : 0); f.vaxer = 1; sattMorkt(f, !!(d && d.morka && d.morka[i])); });
+  falten.forEach((f, i) => { sattNiva(f, d ? d.falten[i] || 0 : i === 0 ? 1 : 0); const o = d && d.odling && d.odling[i]; sattOdling(f, o && o[0], o ? o.slice(1) : []); f.vaxer = 1; sattMorkt(f, !!(d && d.morka && d.morka[i])); });
   hotbar.forEach((r, i) => { const [typ, antal] = d && d.hotbar[i] || [null, 0]; r.typ = typ; r.antal = antal; });
   vald = d ? d.vald : 0;
   klocka = d ? d.klocka : 0;
@@ -118,42 +119,61 @@ function visaBakgrund() {
 
 // ---------- Menyn vid en plats: bygg, uppgradera eller ta bort ----------
 // Små bilder som ritas med kod. bort = ett rött kryss över bilden
+const KRYSS = '<path d="M24 14 L72 62 M72 14 L24 62" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M24 14 L72 62 M72 14 L24 62" stroke="#e0321c" stroke-width="7" stroke-linecap="round"/>';
 function faltbild(sort, bort) {
+  if (sort === 'odling') return `<svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" rx="8" fill="#e9a765"/><ellipse cx="48" cy="55" rx="40" ry="13" fill="#b98a6c"/><ellipse cx="48" cy="54" rx="34" ry="9" fill="#4b2d1e"/>${[[28, 52, 1], [68, 52, 1], [48, 58, 1.35]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-3 0 L-2 -14 H2 L3 0 Z" fill="#fff3df"/><path d="M-12 -12 C-12 -27 12 -27 12 -12 Z" fill="#35c9bd"/><circle cx="-4" cy="-17" r="2" fill="#fff"/><circle cx="4" cy="-16" r="1.6" fill="#fff"/></g>`).join('')}
+    ${bort ? KRYSS : ''}</svg>`;
   const hog = sort === 'vaning', natt = sort === 'natt', topp = hog ? 8 : 20;
   const kupol = `M12 62 C12 ${topp} 84 ${topp} 84 62 Z`, stjarnor = [[34, 44], [46, 36], [60, 42], [52, 51], [28, 54], [70, 54]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#fff3a8"/>`).join('');
   const alien = (x, y, farg) => `<path d="M${x - 8} ${y} a8 9 0 0 1 16 0 z" fill="${farg}"/><circle cx="${x - 3}" cy="${y - 4}" r="1.5" fill="#fff"/><circle cx="${x + 3}" cy="${y - 4}" r="1.5" fill="#fff"/>`;
   return `<svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" rx="8" fill="#e9a765"/><path d="M0 58 H96 V64 a8 8 0 0 1 -8 8 H8 a8 8 0 0 1 -8 -8 Z" fill="#8a6554"/>
     <path d="${kupol}" fill="${natt ? '#160c34' : '#7ff5e6'}" fill-opacity="${natt ? 0.95 : 0.4}" stroke="#7ff5e6" stroke-width="3"/>${natt ? stjarnor : `<path d="M48 ${hog ? 22 : 31} V62 M30 62 Q32 ${hog ? 30 : 38} 48 ${hog ? 22 : 31} Q64 ${hog ? 30 : 38} 66 62" fill="none" stroke="#7ff5e6" stroke-width="1.5"/>`}
     ${hog ? '<path d="M19 42 H77" stroke="#5fd8ff" stroke-width="4"/>' + alien(40, 40, '#ff4fa8') + alien(56, 61, '#2f6bff') : natt ? alien(48, 62, '#4b3a86') : alien(48, 61, '#2f6bff')}
-    ${bort ? '<path d="M24 14 L72 62 M72 14 L24 62" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M24 14 L72 62 M72 14 L24 62" stroke="#e0321c" stroke-width="7" stroke-linecap="round"/>' : ''}</svg>`;
+    ${bort ? KRYSS : ''}</svg>`;
 }
-function oppnaFaltmeny(f) {
+function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj vad som ska växa i trädgården
   faltmeny = f;
   sugPa = blasPa = springLas = false;
   for (const k in knappar) knappar[k] = false;
   const ruta = $('faltmeny');
   ruta.innerHTML = '';
   const rubrik = document.createElement('h2');
-  rubrik.textContent = T(f.niva ? 'Ändra magnetfältet' : 'Vad vill du bygga?');
+  rubrik.textContent = T(f.niva ? 'Ändra magnetfältet' : odla ? 'Vad ska växa?' : 'Vad vill du bygga?');
   ruta.append(rubrik);
-  const val = (text, info, bild, gor, klass = '', fraga = false) => {
+  const val = (text, info, bild, gor, klass = '', fraga = false, kvar = false) => {
     const b = document.createElement('button'), nr = ruta.querySelectorAll('button').length + 1, ord = document.createElement('span'), titel = document.createElement('strong'), rad = document.createElement('small');
-    const visa = t => { titel.textContent = `${nr}. ${T(t)}`; };
+    const visa = t => { titel.textContent = `${nr}. ${t === '???' ? t : T(t)}`; };
     visa(text);
     rad.textContent = info && T(info);
     ord.append(titel, rad);
-    if (bild) b.innerHTML = faltbild(bild, klass === 'bort');
+    if (MATSORTER[bild]) b.innerHTML = `<img src="${foto(bild)}" alt="">`;
+    else if (bild === '?') b.innerHTML = '<i>?</i>';
+    else if (bild) b.innerHTML = faltbild(bild, klass === 'bort');
+    b.disabled = bild === '?';                                // mat som du inte har hittat
     b.append(ord);
     b.className = klass;
     b.onclick = () => {
       if (fraga && !b.saker) { b.saker = true; return visa('Säker?'); }   // hela platsen måste man trycka två gånger på
+      if (kvar) return gor();                                 // öppnar nästa meny
       stangFaltmeny();
       if (gor) gor();
     };
     ruta.append(b);
   };
   const HAR = 'Du har den här. Klicka för att ta bort den';
-  if (f.niva === 0) val('Bygg magnetfält', 'Ett hem för en sorts aliens', 'falt', () => byggUt(f));
+  if (odla) {
+    const rad = document.createElement('p');
+    rad.textContent = T('Bara mat som du har hittat kan växa här.');
+    ruta.append(rad);
+    for (const typ in MATSORTER) {
+      if (hittade.includes(typ)) val(MATSORTER[typ].namn, f.odling === typ ? 'Det växer här nu' : 'Odla det här', typ, () => byggOdling(f, typ));
+      else val('???', 'Inte hittad än', '?', null, 'andra');
+    }
+    if (f.odling) val('Ta bort trädgården', 'Maten som växer här försvinner', 'odling', () => rivOdling(f), 'bort');
+  } else if (f.niva === 0) {
+    val('Bygg magnetfält', 'Ett hem för en sorts aliens', 'falt', () => byggUt(f));
+    val('Bygg trädgård', 'Odla mat till dina aliens', 'odling', () => oppnaFaltmeny(f, true), '', false, true);
+  }
   else {
     if (f.niva === 1) val('Bygg övervåning', 'Plats för en sort till', 'vaning', () => byggUt(f));
     else val('Ta bort övervåningen', HAR, 'vaning', () => rivNer(f, 1), 'bort');
@@ -251,6 +271,7 @@ const REGLER = [
   ['Ändra magnetfältet', 'Tryck F vid ett färdigt magnetfält så öppnas en meny. Där kan du bygga en övervåning, lägga på ett nattäcke eller ta bort saker. Aliens som bodde där hamnar i hotbaren.'],
   ['Mörkt magnetfält', 'Nattol försvinner efter 1 minut i ljus. Tryck F vid ett färdigt magnetfält och lägg på ett nattäcke, så blir det mörkt och den stannar kvar.'],
   ['Mat', 'Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dyker äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.'],
+  ['Trädgård', 'Tryck F vid en tom plats och välj trädgård. Välj sedan vad som ska växa: svamp, sjögräs eller malm. Du kan bara odla mat som du har hittat.'],
   ['Hunger', 'Efter 5 minuter utan mat blir en alien lite ledsen och hungrig. Efter 12 minuter blir den sur och springer runt. Mata en ledsen alien så blir den glad. En sur alien måste du mata två gånger. Glada aliens är mätta och äter inte. Titta på en alien så ser du hur den mår. Blob blir aldrig hungrig.'],
   ['Dag och natt', 'Dagen och natten är 10 minuter var. På natten kommer nattaliens som knuffas, men de håller sig borta från lampor och från basen.'],
   ['Rymdskeppet', 'Gå in i rymdskeppet och tryck F vid sängen för att sova till natten eller morgonen.'],

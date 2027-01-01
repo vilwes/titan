@@ -664,6 +664,7 @@ const MATSORTER = {
   sjogras: { namn: 'Sjögräs', antal: 38, los: 0.38, mitt: 1.5, delar: [[grasGeo, grasMat]], tips: 'Sjögräs! Skjut det till en Dyker så äter den upp det.' },
   malm:    { namn: 'Malm',    antal: 50, los: 0.8,  mitt: 0.5, delar: [[malmGeo, malmMat]], tips: 'Malm! Skjut den till en Nattol så äter den upp den.' },
 };
+const ODLADE = 8;                                             // så många plantor får plats i en trädgård (odling.js)
 const SJO = { x: 140, z: 60 }, vaxande = [], vaxtObj = new THREE.Object3D(), UPPAT = new THREE.Vector3(0, 1, 0);
 function visaVaxt(s) {                                        // vaxt: 0 = uppäten, 1 = fullvuxen
   vaxtObj.position.set(s.x, s.y, s.z);
@@ -674,7 +675,8 @@ function visaVaxt(s) {                                        // vaxt: 0 = uppä
 }
 function odla(typ, plats) {                                   // plats(nr) ger { x, y, z, storlek, upp }
   const M = MATSORTER[typ];
-  M.bilder = M.delar.map(([g, m]) => new THREE.InstancedMesh(g, m, M.antal));
+  M.bilder = M.delar.map(([g, m]) => new THREE.InstancedMesh(g, m, M.antal + 6 * ODLADE));   // plats för trädgårdar också
+  M.bilder.forEach(d => d.instanceMatrix.array.fill(0));
   for (let nr = 0; nr < M.antal; nr++) {
     const s = { typ, nr, vrid: slump(0, 6), vaxt: 1, vanta: 0, sug: 0, upp: UPPAT, ...plats(nr) };
     vaxande.push(s);
@@ -936,26 +938,27 @@ const falten = TOMTER.map(([x, z]) => {
   scen.add(plats);
   return { x, z, knappX: x, knappZ: z + KUPOL + 2.2, niva: 0, vaxer: 1, hojd: 1, mork: false, morker, hus, kant, ovan, skal, ringar, knapp, skylt, duk };
 });
-const knapptext = f => T(f.niva ? 'Ändra magnetfältet' : 'Bygg magnetfält');
+const knapptext = f => T(f.niva ? 'Ändra magnetfältet' : f.odling ? 'Ändra trädgården' : 'Bygg');
 function sattNiva(f, niva) {                                  // 0 = tom plats, 1 = magnetfält, 2 = med övervåning
   f.niva = niva;
   f.vaxer = 0;
   f.hus.visible = niva > 0;
-  f.kant.visible = niva === 0;
+  const byggd = niva > 0 || !!f.odling;                       // magnetfält eller trädgård
+  f.kant.visible = !byggd;
   f.ovan.visible = niva > 1;
-  f.knapp.material.color.set(niva ? 0xffb13d : 0x22cc66);
-  f.knapp.material.emissive.set(niva ? 0x885010 : 0x117733);
+  f.knapp.material.color.set(byggd ? 0xffb13d : 0x22cc66);
+  f.knapp.material.emissive.set(byggd ? 0x885010 : 0x117733);
   if (niva < 2) f.skal.scale.y = 1;
-  if (niva > 0 && !f.lampa) lampor.push(f.lampa = new THREE.Vector3(f.x, 6, f.z));
-  if (niva === 0 && f.lampa) { lampor.splice(lampor.indexOf(f.lampa), 1); f.lampa = null; }
+  if (byggd && !f.lampa) lampor.push(f.lampa = new THREE.Vector3(f.x, 6, f.z));
+  if (!byggd && f.lampa) { lampor.splice(lampor.indexOf(f.lampa), 1); f.lampa = null; }
   ritaSkylt(f);
 }
 function ritaSkylt(f) {
-  const niva = f.niva, c = f.duk.getContext('2d');
+  const c = f.duk.getContext('2d');
   c.clearRect(0, 0, 512, 128);
   c.fillStyle = '#1c0d06d0';
   c.fillRect(0, 14, 512, 100);
-  c.fillStyle = niva ? '#ffcf6b' : '#7dffb0';
+  c.fillStyle = f.niva || f.odling ? '#ffcf6b' : '#7dffb0';
   const text = knapptext(f), stil = px => `bold ${px}px Trebuchet MS, sans-serif`;
   c.font = stil(52);
   c.font = stil(Math.min(52, Math.floor(52 * 480 / c.measureText(text).width)));   // långa ord blir mindre så de får plats
@@ -1558,7 +1561,7 @@ function plockaMat(m) {
   if (!laggIHotbar(m.typ)) return prata('Hotbaren är full!', 3);
   const pos = m.g ? m.g.position : new THREE.Vector3(m.x, m.y, m.z);
   if (m.g) taBortMat(m);
-  else { m.vaxt = 0; m.vanta = slump(60, 100); visaVaxt(m); }   // växer ut igen efter en stund
+  else { m.vaxt = 0; m.vanta = m.tid ? slump(5, 15) : slump(60, 100); visaVaxt(m); }   // växer ut igen efter en stund
   skapaMat(pos, 'sugs', m.typ);
   ljud(300, 0.15, 'triangle', 800);
   if (!sagtMat[m.typ]) { sagtMat[m.typ] = true; prata(MATSORTER[m.typ].tips, 7); }
@@ -1601,7 +1604,7 @@ function uppdateraMat(dt) {
   for (const s of vaxande) {
     if (s.vaxt >= 1) { s.sug = Math.max(0, s.sug - dt); continue; }
     if ((s.vanta -= dt) > 0) continue;
-    s.vaxt = Math.min(1, s.vaxt + dt / 8);
+    s.vaxt = Math.min(1, s.vaxt + dt / (s.tid || 8));
     visaVaxt(s);
   }
   for (const m of [...losMat]) {
