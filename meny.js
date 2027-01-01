@@ -28,7 +28,8 @@ function spara() {
     spelare: { x: spelare.x, z: spelare.z, yaw: spelare.yaw },
     hotbar: hotbar.map(r => [r.typ, r.antal]), vald,
     bok: hittade, falten: falten.map(f => f.niva), morka: falten.map(f => f.mork),
-    aliens: aliens.filter(a => a.lage === 'hemma' || a.lage === 'flyger').map(a => [a.sortnamn, falten.indexOf(a.falt), a.vaning, Math.round(a.ljus)]),
+    aliens: aliens.filter(a => a.lage === 'hemma' || a.lage === 'flyger').map(a => [a.sortnamn, falten.indexOf(a.falt), a.vaning, Math.round(a.ljus), Math.round(a.hunger)]),
+    hunger: aliens.filter(a => a.lage === 'hotbar' || a.lage === 'sugs').map(a => [a.sortnamn, Math.round(a.hunger)]),   // de i hotbaren
   }));
 }
 // Bygger upp världen från en sparning. null = nytt spel
@@ -48,10 +49,13 @@ function aterstall(d) {
   iSkeppet = Math.hypot(...tillSkepp(spelare.x, spelare.z)) < SKEPP.radie;
   spelare.y = golvHojd(spelare.x, spelare.z, 0);
   if (d) {
-    const ny = (sort, lage) => { const a = skapaAlien(sort, 0, 0); a.lage = lage; return a; };
-    for (const r of hotbar) if (r.typ && !MATSORTER[r.typ]) for (let i = 0; i < r.antal; i++) ny(r.typ, 'hotbar').g.visible = false;
-    for (const [sort, f, v, ljus] of d.aliens) {
-      const a = ny(sort, 'hemma');
+    const ny = (sort, lage, hunger) => { const a = skapaAlien(sort, 0, 0); a.lage = lage; a.hunger = hunger || 0; return a; }, hungern = [...(d.hunger || [])];
+    for (const r of hotbar) if (r.typ && !MATSORTER[r.typ]) for (let i = 0; i < r.antal; i++) {
+      const nr = hungern.findIndex(h => h[0] === r.typ);
+      ny(r.typ, 'hotbar', nr < 0 ? 0 : hungern.splice(nr, 1)[0][1]).g.visible = false;
+    }
+    for (const [sort, f, v, ljus, hunger] of d.aliens) {
+      const a = ny(sort, 'hemma', hunger);
       a.falt = falten[f];
       a.vaning = v;
       a.ljus = ljus || 0;
@@ -247,6 +251,7 @@ const REGLER = [
   ['Ändra magnetfältet', 'Tryck F vid ett färdigt magnetfält så öppnas en meny. Där kan du bygga en övervåning, lägga på ett nattäcke eller ta bort saker. Aliens som bodde där hamnar i hotbaren.'],
   ['Mörkt magnetfält', 'Nattol försvinner efter 1 minut i ljus. Tryck F vid ett färdigt magnetfält och lägg på ett nattäcke, så blir det mörkt och den stannar kvar.'],
   ['Mat', 'Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dyker äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.'],
+  ['Hunger', 'Efter 5 minuter utan mat blir en alien lite ledsen och hungrig. Efter 12 minuter blir den sur och springer runt. Mata en ledsen alien så blir den glad. En sur alien måste du mata två gånger. Glada aliens är mätta och äter inte. Titta på en alien så ser du hur den mår. Blob blir aldrig hungrig.'],
   ['Dag och natt', 'Dagen och natten är 10 minuter var. På natten kommer nattaliens som knuffas, men de håller sig borta från lampor och från basen.'],
   ['Rymdskeppet', 'Gå in i rymdskeppet och tryck F vid sängen för att sova till natten eller morgonen.'],
   ['Spara', 'Spelet sparar sig självt. Du har 20 sparplatser i huvudmenyn.'],
@@ -268,7 +273,7 @@ function bytSprak(nytt) {
   ritaSenast();
   falten.forEach(ritaSkylt);
   visaBokknapp();
-  visaUppdrag.sist = null;
+  visaUppdrag.sist = visaNamn.sist = null;
   pratTimer = Math.min(pratTimer, 0.01);              // 6-78 säger det igen på rätt språk
   $('spraklista').innerHTML = '';
   for (const [kod, namn] of Object.entries(SPRAKLISTA)) {

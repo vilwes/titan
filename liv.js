@@ -5,13 +5,14 @@
 // Vilken sorts rörelse en del av modellen har
 const RORLIG = { lock: 1, pupill: 2, mun: 3, gap: 4, vansterFot: 5, hogerFot: 6, arm: 7, svans: 8, bubbla: 9, vinge: 10, har: 11, simben: 12, simarm: 13 };
 
+// humor: x = munnen (1 = glad, -1 = ledsen), y = ögonen lutar (1 = sur, -1 = ledsen)
 // ani: x = blinkar (0-1), y = munnen öppen (0-1), z och w = vart den tittar. gang: x = var i steget, y = hur mycket den rör sig
 function levande(mat, liv) {
   const forr = mat.onBeforeCompile;
   mat.onBeforeCompile = s => {
     forr(s);
-    Object.assign(s.uniforms, { ani: { value: liv.ani }, gang: { value: liv.gang } });
-    s.vertexShader = 'attribute vec4 rorlig; uniform vec4 ani; uniform vec2 gang;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    Object.assign(s.uniforms, { ani: { value: liv.ani }, gang: { value: liv.gang }, humor: { value: liv.humor } });
+    s.vertexShader = 'attribute vec4 rorlig; uniform vec4 ani; uniform vec2 gang; uniform vec2 humor;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float typ = rorlig.x;
       if (typ > 0.5) {
         vec3 d = transformed - rorlig.yzw;
@@ -22,8 +23,10 @@ function levande(mat, liv) {
           d = vec3(d.x, d.y * a + d.z * b, d.z * a - d.y * b);
           d = vec3(d.x * e + d.z * f, d.y * (1.0 - 0.93 * ani.x), d.z * e - d.x * f);
         }
+        if (typ < 2.5) d.y += humor.y * 0.45 * sign(rorlig.y) * d.x;
         else if (typ < 3.5) d.y *= 1.0 + 0.5 * ani.y;
         else if (typ < 4.5) d.y *= ani.y * (1.0 + 0.5 * ani.y);
+        if (typ > 2.5 && typ < 4.5) d.y = d.y * humor.x - 0.045 * (1.0 - humor.x);      // mungiporna neråt när den är ledsen
         else if (typ < 6.5) d += vec3(0.0, max(0.0, sin(ben)) * 0.2, -cos(ben) * 0.22) * gang.y;
         else if (typ < 7.5) d.z += sin(gang.x + (rorlig.y > 0.0 ? 0.0 : 3.1416)) * 0.16 * gang.y;
         else if (typ < 8.5) d.x += sin(gang.x + d.y * 5.0) * 0.16 * max(0.0, 1.1 - d.y) * gang.y;
@@ -54,17 +57,21 @@ function munnen(R, halv, x, y, z, tjock, farg, inuti, gapZ = z + 0.015) {
 
 // En hel alien med egna ögon och egen mun
 function livModell(sortnamn) {
-  const m = hamtaModell(sortnamn), liv = { ani: new THREE.Vector4(), gang: new THREE.Vector2(), fas: slump(0, 6), x: 0, z: 0, blickTid: 0, pa: false, vrid: 0, upp: 0 }, [hudMat, detaljMat] = m.material(liv);
+  const m = hamtaModell(sortnamn), liv = { ani: new THREE.Vector4(), gang: new THREE.Vector2(), humor: new THREE.Vector2(1, 0), fas: slump(0, 6), x: 0, z: 0, blickTid: 0, pa: false, vrid: 0, upp: 0 }, [hudMat, detaljMat] = m.material(liv);
   return { liv, delar: [new THREE.Mesh(m.detaljer, detaljMat), new THREE.Mesh(m.hud, hudMat)] };
 }
-// hur: { dragen, glad, radd, pratar } bestämmer vad ansiktet gör
+// hur: { dragen, glad, radd, pratar, humor } bestämmer vad ansiktet gör
 function uppdateraLiv(liv, sort, g, dt, tid, hur = {}) {
   const p = g.position, k = kamera.position, avst = Math.hypot(k.x - p.x, k.z - p.z);
   if (avst > 55 || dt <= 0) return;                           // för långt bort för att synas
   const mjukt = Math.min(1, dt * 14), { ani, gang } = liv;
   const t = (tid + liv.fas * 3) % (2.4 + liv.fas * 0.35);
   ani.x = t < 0.18 && !hur.dragen ? Math.sin(t / 0.18 * Math.PI) : 0;
-  const mun = hur.dragen ? 1 : hur.glad ? 0.5 + 0.5 * Math.sin(tid * 17) : hur.radd ? 0.75 : hur.pratar || Math.sin(tid * 0.8 + liv.fas * 4) > 0.3 ? 0.35 + 0.35 * Math.sin(tid * 11 + liv.fas) : 0;
+  const h = hur.glad ? 0 : hur.humor || 0;
+  ani.x = Math.max(ani.x, [0, 0.3, 0.35][h]);                 // halvslutna ögon när den är hungrig
+  liv.humor.x += ([1, -0.8, -1][h] - liv.humor.x) * Math.min(1, dt * 5);
+  liv.humor.y += ([0, -0.7, 1][h] - liv.humor.y) * Math.min(1, dt * 5);
+  const mun = hur.dragen ? 1 : hur.glad ? 0.5 + 0.5 * Math.sin(tid * 17) : hur.radd ? 0.75 : h === 2 ? 0.4 + 0.4 * Math.sin(tid * 13) : hur.pratar || Math.sin(tid * 0.8 + liv.fas * 4) > 0.3 ? 0.35 + 0.35 * Math.sin(tid * 11 + liv.fas) : 0;
   ani.y += (mun - ani.y) * mjukt;
   // Ögonen hoppar snabbt mellan olika håll. Varannan gång tittar den på dig, om du är nära och framför
   liv.blickTid -= dt;
@@ -117,7 +124,8 @@ function uppdateraHemma(a, dt, tid, dragen) {
   a.vila -= dt;
   a.byt -= dt;
   // Vart ska den? Den går rakt mot en plats, vilar lite och väljer sedan en ny
-  let mal = a.mal, fart = s.fart * (s.groda ? 0.3 : 0.28), vilar = a.vila > 0;
+  const sur = humor(a) === 2;                                  // jättehungrig: springer runt utan att vila
+  let mal = a.mal, fart = s.fart * (sur ? 0.7 : s.groda ? 0.3 : 0.28), vilar = a.vila > 0 && !sur;
   if (mat) { mal = mat.g.position; fart = s.fart * 0.5; vilar = false; }
   else if (s.nattdjur && a.paus <= 0) {                       // Nattol smyger fram och knuffas: dig om du är där, annars en kompis
     const dig = a.matt <= 0 && spelarenArInne(a), offer = dig ? spelare : a.offer && grannar.includes(a.offer) ? a.offer : null;
@@ -180,6 +188,6 @@ function uppdateraHemma(a, dt, tid, dragen) {
   if (a.hojd === 0) a.vy = Math.max(0, a.vy);
   a.flyg = s.nattdjur ? (a.flyg || 0) + ((mat ? 0.1 : 0.9 + 0.3 * Math.sin(tid * 2.1 + a.fas)) - (a.flyg || 0)) * Math.min(1, dt * 5) : 0;   // flyger ner till maten
   p.y = golv + a.hojd + a.flyg + (dragen ? 0.4 : 0);
-  a.g.rotation.set(s.nattdjur ? 0.2 : 0, a.riktning + tpSnurr + (a.glad > 0 ? tid * 7 : 0), dragen ? Math.sin(tid * 30) * 0.18 : s.gar ? Math.sin(a.liv.gang.x) * 0.07 * a.liv.gang.y : 0);
+  a.g.rotation.set(s.nattdjur ? 0.2 : 0, a.riktning + tpSnurr + (a.glad > 0 ? tid * 7 : 0), dragen ? Math.sin(tid * 30) * 0.18 : s.gar ? Math.sin(a.liv.gang.x) * 0.07 * a.liv.gang.y : sur ? Math.sin(tid * 30) * 0.05 : 0);
   if (s.slime) tryckIhop(a, st, 0.7 + Math.min(a.hojd, 1) * 0.35 + Math.abs(a.vy) * 0.05);
 }

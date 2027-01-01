@@ -1267,15 +1267,16 @@ function skapaAlien(sortnamn, x, z) {
   scen.add(g);
   const skugga = new THREE.Mesh(skuggGeo, skuggMat);
   scen.add(skugga);
-  const a = { g, liv, skugga, falt: null, vaning: 0, sort, sortnamn, bubbla, lage: 'grav', t: 0, fart: new THREE.Vector3(), ostoppbar: 0, lugn: false, glad: 0, matt: 0, fangst: 0, riktning: slump(0, 6.28), byt: 0, hojd: 0, vy: 0, tele: slump(2, 5), fas: slump(0, 6), hemX: x, hemZ: z, paus: 0, dyk: 0, dykVanta: slump(1, 5), dykHopp: 0, volt: 0, snurr: 0, tp: 0, kulle: null, ljus: 0, mal: null, framme: 6, vila: 0, offer: null, stotX: 0, stotZ: 0 };
+  const a = { g, liv, skugga, falt: null, vaning: 0, sort, sortnamn, bubbla, lage: 'grav', t: 0, fart: new THREE.Vector3(), ostoppbar: 0, lugn: false, glad: 0, matt: 0, fangst: 0, riktning: slump(0, 6.28), byt: 0, hojd: 0, vy: 0, tele: slump(2, 5), fas: slump(0, 6), hemX: x, hemZ: z, hunger: slump(0, 500), hittarMat: slump(600, 1000), paus: 0, dyk: 0, dykVanta: slump(1, 5), dykHopp: 0, volt: 0, snurr: 0, tp: 0, kulle: null, ljus: 0, mal: null, framme: 6, vila: 0, offer: null, stotX: 0, stotZ: 0 };
   g.rotation.order = 'YXZ';
   aliens.push(a);
   return a;
 }
 function alienLiv(a, dt, tid, dragen) {                        // ögon, mun och fötter (liv.js)
   if (!a.g.visible) return;
+  visaHumor(a, startat && a === visaNamn.pa);
   const p = a.g.position, radd = a.lage === 'skjuten' || (a.lage === 'fri' && a.radd) || (a.lage === 'fri' && !a.lugn && a.matt <= 0 && !a.sort.nattdjur && Math.hypot(p.x - spelare.x, p.z - spelare.z) < 11);
-  uppdateraLiv(a.liv, a.sort, a.g, dt, tid, { dragen: dragen || a.lage === 'sugs', glad: a.glad > 0 || a.ater, radd, pratar: a.sort.nattdjur && a.paus > 0, simmar: a.dyk > 0 || (a.lage === 'fri' && a.iVatten && a.hojd <= 0) });
+  uppdateraLiv(a.liv, a.sort, a.g, dt, tid, { dragen: dragen || a.lage === 'sugs', glad: a.glad > 0 || a.ater, humor: a.ater ? 0 : humor(a), radd, pratar: a.sort.nattdjur && a.paus > 0, simmar: a.dyk > 0 || (a.lage === 'fri' && a.iVatten && a.hojd <= 0) });
 }
 function taBortAlien(a) {
   scen.remove(a.g, a.skugga);
@@ -1350,7 +1351,8 @@ function uppdateraAlien(a, dt, tid, dragen) {
   if (s.nattdjur && startat && bleknar(a, dt, dragen)) return;
   if (a.lage === 'hemma') return uppdateraHemma(a, dt, tid, dragen);   // livet i magnetfältet (liv.js)
   const dx = p.x - spelare.x, dz = p.z - spelare.z, avst = Math.hypot(dx, dz);
-  let fart = s.fart * 0.35;
+  const sur = humor(a) === 2;                                  // jättehungrig: springer runt (hunger.js)
+  let fart = s.fart * (sur ? 0.85 : 0.35);
   a.byt -= dt;
   a.paus -= dt;
   a.glad = Math.max(0, a.glad - dt);
@@ -1378,7 +1380,7 @@ function uppdateraAlien(a, dt, tid, dragen) {
     a.riktning = Math.atan2(dx, dz) + Math.sin(tid * 2 + a.fas) * 0.7;
     fart = s.fart;
   } else if (a.byt <= 0) {
-    a.byt = slump(1, 3);
+    a.byt = sur ? slump(0.5, 1.4) : slump(1, 3);
     const hx = a.hemX - p.x, hz = a.hemZ - p.z;
     a.riktning = Math.hypot(hx, hz) > 22 ? Math.atan2(hx, hz) : slump(0, 6.28);
   }
@@ -1392,6 +1394,7 @@ function uppdateraAlien(a, dt, tid, dragen) {
         const gx = a.betar.x - p.x, gz = a.betar.z - p.z, d = Math.hypot(gx, gz);
         a.riktning = Math.atan2(gx, gz);
         if (d < 1.1) { fart = 0; a.ater = a.betar.vaxt >= 1 && INSTALLNINGAR.dykTid - a.dyk > 1.4; }
+        if (a.ater && a.dyk < 1.6) { mata(a); a.betar = null; }   // färdigäten
       }
     }
     else {
@@ -1452,7 +1455,7 @@ function uppdateraAlien(a, dt, tid, dragen) {
   }
   a.g.rotation.x = s.nattdjur && !dragen ? 0.3 + (a.paus > 0 ? 0.35 : 0) : lut;
   if (lut) p.y += 0.6 * (1 - Math.cos(lut)) * (a.dyk > 0 ? 0 : 1);   // snurrar runt magen, inte fötterna
-  a.g.rotation.z = dragen ? Math.sin(tid * 30) * 0.18 : (s.gar ? Math.sin(a.liv.gang.x) * 0.07 * a.liv.gang.y : 0) + (a.radd && Math.hypot(p.x, p.z + 4) < 62 ? 0.09 * Math.sin(tid * 38) : 0);   // vaggar när den går och darrar när den är rädd
+  a.g.rotation.z = dragen ? Math.sin(tid * 30) * 0.18 : (s.gar ? Math.sin(a.liv.gang.x) * 0.07 * a.liv.gang.y : 0) + (a.radd && Math.hypot(p.x, p.z + 4) < 62 ? 0.09 * Math.sin(tid * 38) : sur ? 0.05 * Math.sin(tid * 30) : 0);   // vaggar när den går och darrar när den är rädd
   if (s.slime) tryckIhop(a, s.storlek, dragen ? 1.1 + Math.sin(tid * 25) * 0.15 : 0.65 + Math.min(a.hojd, 1) * 0.35 + Math.abs(a.vy) * 0.05);
 }
 
@@ -1583,8 +1586,13 @@ function visaHjartan(p, antal) {
 }
 function at(a, m) {                                           // i ALIENSORTER står det vilken mat varje sort äter
   taBortMat(m);
+  a.matt = 45;                                                // är inte rädd för dig en stund
+  if (mata(a)) {                                              // den var sur och behöver en gång till (hunger.js)
+    visaHjartan(a.g.position, 3);
+    melodi([523, 659]);
+    return prata('Bättre! Nu är den bara lite ledsen. Mata den en gång till så blir den glad.', 4);
+  }
   a.glad = 6;                                                 // hoppar av glädje
-  a.matt = 45;                                                // är inte rädd för dig så länge den är mätt
   visaHjartan(a.g.position, 12);
   melodi([659, 784, 988, 1319]);
 }
@@ -1617,9 +1625,10 @@ function uppdateraMat(dt) {
         m.g.rotation.x = 0;
         m.falt = falten.find(f => f.niva > 0 && Math.hypot(p.x - f.x, p.z - f.z) < KUPOL) || null;
         m.vaning = m.falt && p.y > VANING_Y - 1 ? 1 : 0;
+        matTillMatt(m);
       }
     }
-    const atare = aliens.find(a => a.sort.mat === m.typ && a.tp <= 0 && a.dyk <= 0 && (a.lage === 'fri' || a.lage === 'hemma') && mitt(a).distanceTo(p) < 1.1 + a.sort.storlek * 0.7);
+    const atare = aliens.find(a => a.sort.mat === m.typ && humor(a) && a.tp <= 0 && a.dyk <= 0 && (a.lage === 'fri' || a.lage === 'hemma') && mitt(a).distanceTo(p) < 1.1 + a.sort.storlek * 0.7);
     if (atare) { at(atare, m); continue; }
     if (m.lage === 'ligger' && m.t > 180) taBortMat(m);
   }
@@ -1630,7 +1639,7 @@ function uppdateraMat(dt) {
 }
 // Närmaste mat som en alien kan gå till
 function matFor(a) {
-  if (!a.sort.mat) return null;
+  if (!humor(a)) return null;                                 // bara hungriga aliens äter
   let bast = null, bd = 30;
   for (const m of losMat) {
     if (m.lage !== 'ligger' || m.typ !== a.sort.mat) continue;
@@ -1713,8 +1722,8 @@ let filmen = null;                                    // filmen som spelas i en 
 let startat = false;                                  // är en sparplats igång?
 let springLas = false, senasteW = -1e9;               // tryck W två gånger snabbt för att springa
 
-function prata(text, sek = 9) {
-  $('prat').textContent = '🤖 \u20666-78:\u2069 ' + T(text);
+function prata(text, sek = 9, n) {                             // n = ordet som ska stå på {n}
+  $('prat').textContent = '🤖 \u20666-78:\u2069 ' + T(text, n);
   $('prat').style.opacity = 1;
   pratTimer = sek;
 }
@@ -1786,8 +1795,8 @@ function anvand() {
 function visaUppdrag() {
   if (tranar) return;
   const har = PLATSER.find(k => Math.hypot(k.x - spelare.x, k.z - spelare.z) < 42);
-  const plats = iGrottan(spelare) ? 'Labbet' : Math.hypot(spelare.x, spelare.z + 4) < 42 ? 'Basen' : har ? har.namn : 'Kanjonen';
-  const text = `<b>${T(plats)}</b><br>${T('Aliens i magnetfälten: {n}', aliens.filter(a => a.lage === 'flyger' || a.lage === 'hemma').length)}`;
+  const plats = iGrottan(spelare) ? 'Labbet' : Math.hypot(spelare.x, spelare.z + 4) < 42 ? 'Basen' : har ? har.namn : 'Kanjonen', hungriga = aliens.filter(a => a.lage === 'hemma' && humor(a)).length;
+  const text = `<b>${T(plats)}</b><br>${T('Aliens i magnetfälten: {n}', aliens.filter(a => a.lage === 'flyger' || a.lage === 'hemma').length)}${hungriga ? `<br><small>${T('Hungriga aliens: {n}', hungriga)}</small>` : ''}`;
   if (text !== visaUppdrag.sist) $('uppdrag').innerHTML = visaUppdrag.sist = text;
 }
 // Nya aliens kryper upp ur marken hela tiden
@@ -1978,6 +1987,7 @@ function hittaMal(rackvidd = INSTALLNINGAR.sugRackvidd) {
 function visaNamn(a, m) {
   if (!a && !m && !(a = hittaMal(70))) m = hittaMat(70);        // namnet syns längre bort än du kan suga
   if (a || m) hittaSort(a ? a.sortnamn : m.typ);               // en ny sida i alienboken
+  visaNamn.pa = a;
   const e = $('namn'), p = new THREE.Vector3();
   if (a) p.copy(a.g.position).y += a.g.scale.y * (a.sort.slime ? 1.15 : a.sort.groda ? 1.4 : a.sort.gar ? 2.65 : 2.1) + 0.15;
   else if (m) p.copy(matMitt(m)).y += 1;
@@ -1985,8 +1995,8 @@ function visaNamn(a, m) {
   const syns = (a || m) && p.z < 1;
   e.style.display = syns ? 'block' : 'none';
   if (!syns) return;
-  const text = T(a ? a.sort.namn : MATSORTER[m.typ].namn);
-  if (e.textContent !== text) e.textContent = text;
+  const text = T(a ? a.sort.namn : MATSORTER[m.typ].namn) + (a && a.sort.mat ? `<small>${HUMOR[humor(a)].slice(0, 2)} ${T(HUMOR[humor(a)].slice(3))}</small>` : '');
+  if (text !== visaNamn.sist) e.innerHTML = visaNamn.sist = text;
   e.style.left = (p.x + 1) / 2 * innerWidth + 'px';
   e.style.top = Math.max(50, (1 - p.y) / 2 * innerHeight) + 'px';
 }
@@ -2020,6 +2030,7 @@ function uppdatera(dt, tid) {
   if (aktiv) ritaVirvel(munstyckeOppning(), dragen ? mitt(dragen) : svamp ? matMitt(svamp) : kamera.localToWorld(new THREE.Vector3(0, 0, -14)), tid);
 
   ritaSikte(!aktiv && hotbar[vald].typ);
+  if (!tranar) uppdateraHunger(dt);
   for (const a of [...aliens]) { uppdateraAlien(a, dt, tid, a === dragen); uppdateraSkugga(a); alienLiv(a, dt, tid, a === dragen); }
   if (dragen) {
     dragen.fangst += dt * INSTALLNINGAR.sugStyrka / dragen.sort.fangtid;

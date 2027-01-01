@@ -97,7 +97,7 @@ function ticDyk(a, dt, tid) {
       a.dykHopp = 0;
       a.dyk = INSTALLNINGAR.dykTid;
       const langt = g => Math.hypot(g.x - p.x, g.z - p.z), nara = sjogras.filter(g => g.vaxt >= 1 && langt(g) < 14).sort((g, h) => langt(g) - langt(h)).slice(0, 2);
-      a.betar = nara.length ? nara[Math.floor(slump(0, nara.length))] : null;   // sjögräset den ska äta av
+      a.betar = nara.length && humor(a) ? nara[Math.floor(slump(0, nara.length))] : null;   // sjögräset den ska äta av, om den är hungrig
       plumsa(p, 1.2);
       if (!langtBort(p)) ljud(600, 0.35, 'sine', 90);
     }
