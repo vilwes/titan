@@ -177,4 +177,5 @@ OVERSATTNINGAR.zh = {
   "I grupper nästan överallt på Titan, men inte i basen.": "泰坦星上几乎到处都成群生长,但基地里没有。",
   "När du har sugit upp en svamp växer den ut igen efter en stund.": "吸走蘑菇后,过一会儿它会重新长出来。",
   "Du har inte hittat någon mat än. Titta på det som växer ute på Titan, så får du en sida.": "你还没有找到食物。看一看泰坦星上生长的东西,就会得到一页。",
+  "Skriv ett namn": "输入名字",
 };

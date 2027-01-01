@@ -177,4 +177,5 @@ OVERSATTNINGAR.fi = {
   "I grupper nästan överallt på Titan, men inte i basen.": "Ryhmissä melkein kaikkialla Titanilla, mutta ei tukikohdassa.",
   "När du har sugit upp en svamp växer den ut igen efter en stund.": "Kun olet imenyt sienen, se kasvaa takaisin hetken päästä.",
   "Du har inte hittat någon mat än. Titta på det som växer ute på Titan, så får du en sida.": "Et ole vielä löytänyt ruokaa. Katso, mitä Titanilla kasvaa, niin saat sivun.",
+  "Skriv ett namn": "Kirjoita nimi",
 };

@@ -177,4 +177,5 @@ OVERSATTNINGAR.fr = {
   "I grupper nästan överallt på Titan, men inte i basen.": "En groupes presque partout sur Titan, mais pas dans la base.",
   "När du har sugit upp en svamp växer den ut igen efter en stund.": "Quand tu as aspiré un champignon, il repousse après un moment.",
   "Du har inte hittat någon mat än. Titta på det som växer ute på Titan, så får du en sida.": "Tu n'as pas encore trouvé de nourriture. Regarde ce qui pousse sur Titan pour avoir une page.",
+  "Skriv ett namn": "Écris un nom",
 };

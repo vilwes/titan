@@ -177,4 +177,5 @@ OVERSATTNINGAR.da = {
   "I grupper nästan överallt på Titan, men inte i basen.": "I grupper næsten overalt på Titan, men ikke i basen.",
   "När du har sugit upp en svamp växer den ut igen efter en stund.": "Når du har suget en svamp op, vokser den ud igen efter et stykke tid.",
   "Du har inte hittat någon mat än. Titta på det som växer ute på Titan, så får du en sida.": "Du har ikke fundet noget mad endnu. Kig på det, der vokser ude på Titan, så får du en side.",
+  "Skriv ett namn": "Skriv et navn",
 };

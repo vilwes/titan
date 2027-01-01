@@ -177,4 +177,5 @@ OVERSATTNINGAR.no = {
   "I grupper nästan överallt på Titan, men inte i basen.": "I grupper nesten overalt på Titan, men ikke i basen.",
   "När du har sugit upp en svamp växer den ut igen efter en stund.": "Når du har sugd opp en sopp, vokser den ut igjen etter en stund.",
   "Du har inte hittat någon mat än. Titta på det som växer ute på Titan, så får du en sida.": "Du har ikke funnet noe mat ennå. Se på det som vokser ute på Titan, så får du en side.",
+  "Skriv ett namn": "Skriv et navn",
 };

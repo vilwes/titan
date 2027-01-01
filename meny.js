@@ -175,8 +175,9 @@ function tangentFaltmeny(e) {                                 // siffrorna välj
 }
 
 // ---------- Sparplatserna ----------
+const platsNamn = i => minne.las('platsnamn-' + i) || T('Plats {n}', i + 1);   // namnet du har hittat på, annars numret
 function platsRader(i, d) {                           // det som står på en sparplats
-  const rader = [T('Plats {n}', i + 1)];
+  const rader = [d ? platsNamn(i) : T('Plats {n}', i + 1)];
   if (!d) return [...rader, T('Tom'), T('Nytt spel')];
   const datum = new Date(d.datum).toLocaleDateString(sprak);
   if (d.tranar) return [...rader, T('Träning'), datum];
@@ -193,6 +194,22 @@ function ritaPlatser() {
     knapp.onclick = () => spelaPlats(i);
     kort.append(knapp);
     if (d) {
+      const namn = document.createElement('input');   // här döper du sparplatsen
+      namn.className = 'platsnamn';
+      namn.maxLength = 20;
+      namn.dir = 'auto';
+      namn.autocomplete = 'off';
+      namn.spellcheck = false;
+      namn.value = minne.las('platsnamn-' + i) || '';
+      namn.placeholder = T('Skriv ett namn');
+      namn.setAttribute('aria-label', T('Plats {n}', i + 1) + ': ' + T('Skriv ett namn'));
+      namn.oninput = () => {                          // sparas direkt medan du skriver
+        const nytt = namn.value.trim();
+        if (nytt) minne.skriv('platsnamn-' + i, nytt); else minne.tabort('platsnamn-' + i);
+        knapp.firstChild.textContent = platsNamn(i);
+      };
+      namn.onkeydown = e => { if (e.key === 'Enter') namn.blur(); };
+      kort.append(namn);
       const bort = document.createElement('button');
       bort.className = 'bort';
       bort.textContent = T('Ta bort');
@@ -204,6 +221,7 @@ function ritaPlatser() {
           return;
         }
         minne.tabort('plats-' + i);
+        minne.tabort('platsnamn-' + i);
         ritaPlatser();
       };
       kort.append(bort);

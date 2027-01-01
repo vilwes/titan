@@ -177,4 +177,5 @@ OVERSATTNINGAR.ar = {
   "I grupper nästan överallt på Titan, men inte i basen.": "في مجموعات في كل مكان تقريبًا على تيتان، لكن ليس في القاعدة.",
   "När du har sugit upp en svamp växer den ut igen efter en stund.": "بعد أن تشفط فطرًا ينمو من جديد بعد فترة.",
   "Du har inte hittat någon mat än. Titta på det som växer ute på Titan, så får du en sida.": "لم تجد أي طعام بعد. انظر إلى ما ينمو على تيتان لتحصل على صفحة.",
+  "Skriv ett namn": "اكتب اسمًا",
 };

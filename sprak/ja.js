@@ -177,4 +177,5 @@ OVERSATTNINGAR.ja = {
   "I grupper nästan överallt på Titan, men inte i basen.": "タイタンのほとんどどこにでも、かたまって生えているよ。基地にはないよ。",
   "När du har sugit upp en svamp växer den ut igen efter en stund.": "吸いこんだキノコは、しばらくするとまた生えてくるよ。",
   "Du har inte hittat någon mat än. Titta på det som växer ute på Titan, så får du en sida.": "まだ食べ物を見つけていないよ。タイタンに生えているものを見ると、ページがもらえるよ。",
+  "Skriv ett namn": "名前を入力",
 };
