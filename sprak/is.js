@@ -179,7 +179,7 @@ OVERSATTNINGAR.is = {
   "I grupper här och där i kanjonerna, men inte i basen.": "Í hópum hér og þar í gljúfrunum, en ekki í stöðinni.",
   "Långa gröna blad som vajar i sjön.": "Löng græn blöð sem sveiflast í vatninu.",
   "Dyker. Ingen annan vill ha det.": "Kafari. Enginn annar vill það.",
-  "På botten av Metansjön.": "Á botni Metanvatnsins.",
+  "På botten av Metansjön och i de små sjöarna i Östra kanjonen.": "Á botni Metanvatnsins og í litlu vötnunum: Austurgljúfur.",
   "När du har sugit upp det växer det ut igen efter en stund.": "Þegar þú hefur sogað það upp vex það aftur eftir smástund.",
   "En mörk sten med lysande lila kristaller.": "Dökkur steinn með glóandi fjólubláum kristöllum.",
   "Nattol. Ingen annan vill ha den.": "Nóttol. Enginn annar vill það.",

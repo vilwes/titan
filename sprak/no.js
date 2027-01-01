@@ -179,7 +179,7 @@ OVERSATTNINGAR.no = {
   "I grupper här och där i kanjonerna, men inte i basen.": "I grupper her og der i kløftene, men ikke i basen.",
   "Långa gröna blad som vajar i sjön.": "Lange grønne blader som svaier i sjøen.",
   "Dyker. Ingen annan vill ha det.": "Dykker. Ingen andre vil ha det.",
-  "På botten av Metansjön.": "På bunnen av Metansjøen.",
+  "På botten av Metansjön och i de små sjöarna i Östra kanjonen.": "På bunnen av Metansjøen og i de små innsjøene i Østre canyon.",
   "När du har sugit upp det växer det ut igen efter en stund.": "Når du har sugd det opp, vokser det ut igjen etter en stund.",
   "En mörk sten med lysande lila kristaller.": "En mørk stein med lysende lilla krystaller.",
   "Nattol. Ingen annan vill ha den.": "Nattol. Ingen andre vil ha den.",

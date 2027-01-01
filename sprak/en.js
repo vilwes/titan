@@ -179,7 +179,7 @@ OVERSATTNINGAR.en = {
   "I grupper här och där i kanjonerna, men inte i basen.": "In groups here and there in the canyons, but not in the base.",
   "Långa gröna blad som vajar i sjön.": "Long green leaves that sway in the lake.",
   "Dyker. Ingen annan vill ha det.": "Diver. Nobody else wants it.",
-  "På botten av Metansjön.": "On the bottom of the methane lake.",
+  "På botten av Metansjön och i de små sjöarna i Östra kanjonen.": "On the bottom of the methane lake and in the small lakes in the east canyon.",
   "När du har sugit upp det växer det ut igen efter en stund.": "When you have sucked it up, it grows back after a while.",
   "En mörk sten med lysande lila kristaller.": "A dark rock with glowing purple crystals.",
   "Nattol. Ingen annan vill ha den.": "Nightol. Nobody else wants it.",

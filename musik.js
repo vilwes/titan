@@ -99,8 +99,8 @@ function spelaSteg(n, t) {
   }
 }
 
-// Hur nära metansjön du är: 0 = långt bort, 1 = vid strandkanten eller i sjön
-const naraVatten = () => 1 - mjuk(0, 55, Math.hypot(spelare.x - 140, spelare.z - 60) - 42);
+// Hur nära vatten du är: 0 = långt bort, 1 = vid strandkanten eller i sjön
+const naraVatten = () => Math.max(1 - mjuk(0, 55, Math.hypot(spelare.x - 140, spelare.z - 60) - 42), ...SMASJOAR.map(([x, z, r]) => 0.7 * (1 - mjuk(0, 16, Math.hypot(spelare.x - x, spelare.z - z) - r))));
 
 function uppdateraMusik(dt, gar) {
   if (!ljudmotor || ljudmotor.state !== 'running') return;

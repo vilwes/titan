@@ -179,7 +179,7 @@ OVERSATTNINGAR.ja = {
   "I grupper här och där i kanjonerna, men inte i basen.": "峡谷のあちこちに群れで生えている。基地にはない。",
   "Långa gröna blad som vajar i sjön.": "湖の中でゆれる長い緑の葉。",
   "Dyker. Ingen annan vill ha det.": "ダイバー。ほかのだれもほしがらない。",
-  "På botten av Metansjön.": "メタンの湖の底。",
+  "På botten av Metansjön och i de små sjöarna i Östra kanjonen.": "メタンの湖の底と、東の峡谷の小さな湖。",
   "När du har sugit upp det växer det ut igen efter en stund.": "吸い取っても、しばらくするとまた生えてくる。",
   "En mörk sten med lysande lila kristaller.": "光る紫の結晶がついた暗い石。",
   "Nattol. Ingen annan vill ha den.": "ヨルオル。ほかのだれもほしがらない。",

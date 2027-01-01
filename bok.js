@@ -42,7 +42,7 @@ const MATBOK = {
     namn: 'Sjögräs',
     ar: 'Långa gröna blad som vajar i sjön.',
     vem: 'Dyker. Ingen annan vill ha det.',
-    var: 'På botten av Metansjön.',
+    var: 'På botten av Metansjön och i de små sjöarna i Östra kanjonen.',
     tips: 'När du har sugit upp det växer det ut igen efter en stund.',
   },
   malm: {

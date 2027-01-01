@@ -179,7 +179,7 @@ OVERSATTNINGAR.de = {
   "I grupper här och där i kanjonerna, men inte i basen.": "In Gruppen hier und da in den Schluchten, aber nicht in der Basis.",
   "Långa gröna blad som vajar i sjön.": "Lange grüne Blätter, die im See schwanken.",
   "Dyker. Ingen annan vill ha det.": "Taucher. Sonst will es niemand.",
-  "På botten av Metansjön.": "Auf dem Grund des Methansees.",
+  "På botten av Metansjön och i de små sjöarna i Östra kanjonen.": "Auf dem Grund des Methansees und in den kleinen Seen in der Ostschlucht.",
   "När du har sugit upp det växer det ut igen efter en stund.": "Wenn du es eingesaugt hast, wächst es nach einer Weile nach.",
   "En mörk sten med lysande lila kristaller.": "Ein dunkler Stein mit leuchtenden lila Kristallen.",
   "Nattol. Ingen annan vill ha den.": "Nachtol. Sonst will es niemand.",

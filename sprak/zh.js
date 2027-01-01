@@ -179,7 +179,7 @@ OVERSATTNINGAR.zh = {
   "I grupper här och där i kanjonerna, men inte i basen.": "在峡谷各处成群生长,但基地里没有。",
   "Långa gröna blad som vajar i sjön.": "在湖里摇摆的长长绿叶。",
   "Dyker. Ingen annan vill ha det.": "潜水员。别的外星人都不想要。",
-  "På botten av Metansjön.": "在甲烷湖的湖底。",
+  "På botten av Metansjön och i de små sjöarna i Östra kanjonen.": "甲烷湖的湖底,还有东峡谷的小湖里。",
   "När du har sugit upp det växer det ut igen efter en stund.": "你把它吸走后,过一会儿它会重新长出来。",
   "En mörk sten med lysande lila kristaller.": "带有发光紫色水晶的深色石头。",
   "Nattol. Ingen annan vill ha den.": "夜奥尔。别的外星人都不想要。",

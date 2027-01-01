@@ -176,6 +176,9 @@ function flodAvst(x, z) {                                     // hur långt det 
 }
 const dynomrade = (x, z) => z > -84 ? 0 : 1 - mjuk(34, 54, Math.hypot(x, z + 135));
 const dynform = (x, z) => (0.5 + 0.5 * Math.sin(x * 0.42 + 1.3 * Math.sin(z * 0.045) + 0.5 * Math.sin(z * 0.11))) ** 1.6;
+// De små sjöarna i Östra kanjonen [x, z, storlek]
+const SMASJOAR = [[98, -72, 9], [126, -72, 8], [104, -101, 8]];
+const iSmasjo = (x, z, kant = 0) => x > 70 && z < -45 && SMASJOAR.find(([a, b, r]) => Math.hypot(x - a, z - b) < r + kant);
 // Hur hög marken är på en viss plats
 function mark(x, z) {
   let h = 3 * Math.sin(x * 0.05) * Math.cos(z * 0.06) + 1.3 * Math.sin(x * 0.11 + z * 0.08) + 0.5 * Math.sin(z * 0.23 - x * 0.1);
@@ -187,6 +190,10 @@ function mark(x, z) {
   const flod = flodAvst(x, z);
   if (flod < 5) h -= 1.5 * (1 - mjuk(1, 5, flod)) * mjuk(38, 52, sjoAvst);   // flodfåror
   h = Math.max(h, -12 + 8.5 * mjuk(50, 62, sjoAvst));                   // på land är marken alltid högre än sjöns yta
+  if (x > 70 && z < -45) for (const [a, b, r] of SMASJOAR) {  // de små sjöarna
+    const s = Math.hypot(x - a, z - b), k = 1 - mjuk(r, r + 11, s);
+    if (k > 0) h = h * (1 - k) - 3.4 * k - 6 * (1 - mjuk(0.3 * r, r, s));
+  }
   h += 32 * (1 - mjuk(8, 62, Math.hypot(x + 140, z - 60)));             // isberget
   const d = bergAvst(x, z);
   if (d > 0) {                                                          // bergväggen, med en avsats halvvägs upp
@@ -283,6 +290,7 @@ markMat.onBeforeCompile = s => {                              // egen kod till g
     if (dyn > 0) c.lerp(new THREE.Color().copy(kullsten).lerp(kulltopp, dynform(mx, mz)), 0.9 * dyn);      // mörk sten
     if (flod < 5) c.lerp(blot, 0.75 * (1 - mjuk(1.5, 5, flod)));                                          // fuktig botten i flodfårorna
     c.lerp(blot, 0.8 * (1 - mjuk(40, 54, Math.hypot(mx - 140, mz - 60))));                                // och runt sjön
+    for (const [a, b, r] of SMASJOAR) c.lerp(blot, 0.8 * (1 - mjuk(r - 1, r + 5, Math.hypot(mx - a, mz - b))));
     farger.push(c.r, c.g, c.b);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(farger, 3));
@@ -329,6 +337,12 @@ const sjo = new THREE.Mesh(sjoGeo,
   new THREE.MeshPhongMaterial({ color: 0x12424e, emissive: 0x07222a, shininess: 190, specular: 0xffc68a, transparent: true, opacity: 0.76, side: THREE.DoubleSide }));
 sjo.position.set(140, SJO_Y, 60);
 scen.add(sjo);
+const smasjoar = SMASJOAR.map(([x, z, r]) => {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(r + 0.5, 36).rotateX(-Math.PI / 2), sjo.material);
+  m.position.set(x, SJO_Y, z);
+  scen.add(m);
+  return m;
+});
 
 // Saturnus på himlen
 const saturnus = new THREE.Group();
@@ -661,7 +675,7 @@ const malmGeo = slaIhop([                                     // en mörk sten m
 // los = storleken när den ligger i hotbaren eller på marken, mitt = hur högt upp mitten är
 const MATSORTER = {
   svamp:   { namn: 'Svamp',   antal: 50, los: 1,    mitt: 0.8, delar: [[fotGeo, fotMat], [hattGeo, hattMat]], tips: 'En svamp! Skjut den till en Teleportare så äter den upp den. Bara Teleportare äter svamp!' },
-  sjogras: { namn: 'Sjögräs', antal: 38, los: 0.38, mitt: 1.5, delar: [[grasGeo, grasMat]], tips: 'Sjögräs! Skjut det till en Dyker så äter den upp det.' },
+  sjogras: { namn: 'Sjögräs', antal: 38 + 5 * SMASJOAR.length, los: 0.38, mitt: 1.5, delar: [[grasGeo, grasMat]], tips: 'Sjögräs! Skjut det till en Dyker så äter den upp det.' },
   malm:    { namn: 'Malm',    antal: 50, los: 0.8,  mitt: 0.5, delar: [[malmGeo, malmMat]], tips: 'Malm! Skjut den till en Nattol så äter den upp den.' },
 };
 const ODLADE = 8;                                             // så många plantor får plats i en trädgård, och dubbelt så många om den är uppgraderad (odling.js)
@@ -693,8 +707,13 @@ function odla(typ, plats) {                                   // plats(nr) ger {
     return { ...p, y: mark(p.x, p.z) - 0.08, storlek: slump(0.7, 1.7) };
   });
   const langtIfran = (typ, x, z, r) => vaxande.every(s => s.typ !== typ || Math.hypot(s.x - x, s.z - z) > r);
-  odla('sjogras', () => {                                     // på sjöns botten
+  odla('sjogras', nr => {                                     // 38 på sjöns botten och 5 i varje liten sjö
     for (;;) {
+      if (nr >= 38) {
+        const [a, b, r] = SMASJOAR[Math.floor((nr - 38) / 5)], v = slump(0, VARV), l = Math.sqrt(Math.random()) * r * 0.6, x = a + Math.cos(v) * l, z = b + Math.sin(v) * l, y = mark(x, z);
+        if (y < SJO_Y - 2.6 && langtIfran('sjogras', x, z, 1.8)) return { x, y: y - 0.1, z, storlek: Math.min(slump(0.9, 1.5), (SJO_Y - y - 0.5) / 3) };
+        continue;
+      }
       const v = slump(0, VARV), r = Math.sqrt(Math.random()) * 38, x = SJO.x + Math.cos(v) * r, z = SJO.z + Math.sin(v) * r, y = mark(x, z);
       if (y < SJO_Y - 3.5 && bergAvst(x, z) < -1 && langtIfran('sjogras', x, z, 3)) return { x, y: y - 0.1, z, storlek: Math.min(slump(0.9, 1.6), (SJO_Y - y - 0.5) / 3) };
     }
@@ -857,6 +876,7 @@ function uppdateraOmgivning(dt, tid) {
   fjarran.forEach(m => { m.position.set(k.x, 0, k.z); m.material.color.copy(scen.background); });
   solsken.forEach(s => { s.position.copy(k).addScaledVector(SOLRIKTNING, 720); s.material.opacity = s.userData.styrka * (1 - morker); s.visible = morker < 0.99; });
   hattMat.emissiveIntensity = 0.1 + morker * (0.6 + 0.15 * Math.sin(tid * 2));
+  smasjoar.forEach((m, i) => { m.position.y = SJO_Y + 0.05 * Math.sin(tid * 1.1 + i); });
   if (Math.hypot(k.x - 140, k.z - 60) < 190) {               // vågor på metansjön
     const v = sjoGeo.attributes.position;
     const n = sjoGeo.attributes.normal;
@@ -1270,7 +1290,7 @@ function skapaAlien(sortnamn, x, z) {
   scen.add(g);
   const skugga = new THREE.Mesh(skuggGeo, skuggMat);
   scen.add(skugga);
-  const a = { g, liv, skugga, falt: null, vaning: 0, sort, sortnamn, bubbla, lage: 'grav', t: 0, fart: new THREE.Vector3(), ostoppbar: 0, lugn: false, glad: 0, matt: 0, fangst: 0, riktning: slump(0, 6.28), byt: 0, hojd: 0, vy: 0, tele: slump(2, 5), fas: slump(0, 6), hemX: x, hemZ: z, hunger: slump(0, 500), hittarMat: slump(600, 1000), paus: 0, dyk: 0, dykVanta: slump(1, 5), dykHopp: 0, volt: 0, snurr: 0, tp: 0, kulle: null, ljus: 0, mal: null, framme: 6, vila: 0, offer: null, stotX: 0, stotZ: 0 };
+  const a = { g, liv, skugga, falt: null, vaning: 0, sort, sortnamn, bubbla, lage: 'grav', t: 0, fart: new THREE.Vector3(), ostoppbar: 0, lugn: false, glad: 0, matt: 0, fangst: 0, riktning: slump(0, 6.28), byt: 0, hojd: 0, vy: 0, tele: slump(2, 5), fas: slump(0, 6), hemX: x, hemZ: z, hunger: slump(0, 500), hittarMat: slump(600, 1000), vaxtMal: null, sokTid: slump(0, 2), tugg: 0, paus: 0, dyk: 0, dykVanta: slump(1, 5), dykHopp: 0, volt: 0, snurr: 0, tp: 0, kulle: null, ljus: 0, mal: null, framme: 6, vila: 0, offer: null, stotX: 0, stotZ: 0 };
   g.rotation.order = 'YXZ';
   aliens.push(a);
   return a;
@@ -1362,11 +1382,14 @@ function uppdateraAlien(a, dt, tid, dragen) {
   a.matt = Math.max(0, a.matt - dt);
   a.radd = !tranar && !dragen && vagFranBasen(a);             // alla vilda aliens är rädda för basen, också Nattol
   const mat = a.radd ? null : matFor(a);
+  const vaxt = a.radd || mat || dragen || (avst < 16 && !a.lugn && a.matt <= 0) ? null : vildMat(a, dt);      // mat som växer (hunger.js)
+  a.ater = false;
   if (a.radd) fart = s.fart * 1.15;                           // springer därifrån, även om det finns mat
   else if (mat) {                                             // mat! Den är viktigare än nästan allt annat
     a.riktning = Math.atan2(mat.g.position.x - p.x, mat.g.position.z - p.z);
     fart = s.fart * 0.8;
-  } else if (s.nattdjur && avst < 50 && a.matt <= 0) {                         // smyger fram och knuffas
+  } else if (vaxt) fart = atVaxande(a, vaxt, dt);
+  else if (s.nattdjur && avst < 50 && a.matt <= 0) {                         // smyger fram och knuffas
     a.riktning = (a.paus > 0 ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz)) + Math.sin(tid * 1.5 + a.fas) * 0.6;
     fart = a.paus > 0 ? s.fart * 1.7 : s.fart * 0.75;         // smyger fram, knuffas och sticker iväg snabbt
     if (avst < 2.5 && a.paus <= 0 && Math.abs(spelare.y - p.y) < 2.5) {
@@ -1386,24 +1409,27 @@ function uppdateraAlien(a, dt, tid, dragen) {
     a.byt = sur ? slump(0.5, 1.4) : slump(1, 3);
     const hx = a.hemX - p.x, hz = a.hemZ - p.z;
     a.riktning = Math.hypot(hx, hz) > 22 ? Math.atan2(hx, hz) : slump(0, 6.28);
+    if (s.groda && humor(a) && !a.iVatten) {                  // en hungrig Dyker letar upp en liten sjö
+      const langt = q => Math.hypot(q[0] - p.x, q[1] - p.z), q = [...SMASJOAR].sort((q, r) => langt(q) - langt(r))[0];
+      if (langt(q) < 50) a.riktning = Math.atan2(q[0] - p.x, q[1] - p.z);
+    }
   }
-  const iVatten = a.iVatten = !!s.groda && mark(p.x, p.z) < SJO_Y - 0.9 && Math.hypot(p.x - SJO.x, p.z - SJO.z) < 60;    // i sjön simmar den i stället för att hoppa
+  const iVatten = a.iVatten = !!s.groda && mark(p.x, p.z) < SJO_Y - 0.9 && (Math.hypot(p.x - SJO.x, p.z - SJO.z) < 60 || !!iSmasjo(p.x, p.z));    // i sjön simmar den i stället för att hoppa
   if (s.groda && !dragen) {
     ticDyk(a, dt, tid);
-    a.ater = false;
     if (a.dyk > 0) {                                          // simmar ner till sjögräset på botten och äter
       fart = s.fart * 0.5 * simfart(a);
       if (a.betar && a.dyk > 1.4) {
         const gx = a.betar.x - p.x, gz = a.betar.z - p.z, d = Math.hypot(gx, gz);
         a.riktning = Math.atan2(gx, gz);
         if (d < 1.1) { fart = 0; a.ater = a.betar.vaxt >= 1 && INSTALLNINGAR.dykTid - a.dyk > 1.4; }
-        if (a.ater && a.dyk < 1.6) { mata(a); a.betar = null; }   // färdigäten
+        if (a.ater && a.dyk < 1.6) { uppaten(a.betar); mata(a); a.betar = null; }   // färdigäten
       }
     }
     else {
       fart *= iVatten ? simfart(a) * 1.2 : a.hojd > 0 ? 1.3 : 0.2;                         // tar sig fram med grodhopp
       a.dykVanta -= dt;
-      if (iVatten && mark(p.x, p.z) < SJO_Y - 3 && a.dykVanta <= 0 && a.dykHopp <= 0 && a.hojd <= 0 && a.fangst <= 0 && !mat && a.glad <= 0 && !a.lugn && (avst < 16 || Math.random() < dt * 0.15)) borjaDyka(a);
+      if (iVatten && mark(p.x, p.z) < SJO_Y - 3 && a.dykVanta <= 0 && a.dykHopp <= 0 && a.hojd <= 0 && a.fangst <= 0 && !mat && a.glad <= 0 && !a.lugn && (avst < 16 || humor(a) || Math.random() < dt * 0.15)) borjaDyka(a);
     }
   }
   let tpSnurr = 0;
@@ -1414,7 +1440,7 @@ function uppdateraAlien(a, dt, tid, dragen) {
     if (avst > 5) { p.x -= dx / avst * 4 * dt; p.z -= dz / avst * 4 * dt; }   // dras mot dig
   } else {
     a.fangst = Math.max(0, a.fangst - dt * 0.25 / s.fangtid);   // stora aliens tappar långsammare
-    if (s.teleporterar && !mat && a.matt <= 0 && a.fangst < 0.3 && avst < 22 && (a.tele -= dt) < 0) { a.tele = slump(4, 7); borjaTeleportera(a); }
+    if (s.teleporterar && !mat && !vaxt && a.matt <= 0 && a.fangst < 0.3 && avst < 22 && (a.tele -= dt) < 0) { a.tele = slump(4, 7); borjaTeleportera(a); }
   }
   const nyX = p.x + Math.sin(a.riktning) * fart * dt, nyZ = p.z + Math.cos(a.riktning) * fart * dt;
   if (!s.nattdjur || arMorkt(nyX, nyZ) || !arMorkt(p.x, p.z)) { p.x = nyX; p.z = nyZ; }   // nattaliens går inte in i ljuset
@@ -1434,6 +1460,10 @@ function uppdateraAlien(a, dt, tid, dragen) {
     const rx = p.x - SKEPP.x, rz = p.z - SKEPP.z, r = Math.hypot(rx, rz) || 1;
     if (r < 8) { p.x = SKEPP.x + rx / r * 8; p.z = SKEPP.z + rz / r * 8; }
   }
+  if (!s.groda && !s.nattdjur) {                              // bara Dyker badar. De andra går runt de små sjöarna
+    const q = iSmasjo(p.x, p.z);
+    if (q) { const x = p.x - q[0], z = p.z - q[1], d = Math.hypot(x, z) || 1; p.x = q[0] + x / d * q[2]; p.z = q[1] + z / d * q[2]; }
+  }
   for (const f of falten) {                                   // vilda aliens kommer inte in i magnetfälten
     const fx = p.x - f.x, fz = p.z - f.z, d = Math.hypot(fx, fz) || 1, r = KUPOL + 2;
     if (f.niva > 0 && d < r) { p.x = f.x + fx / d * r; p.z = f.z + fz / d * r; }
@@ -1451,7 +1481,7 @@ function uppdateraAlien(a, dt, tid, dragen) {
   a.g.rotation.y = dragen ? Math.atan2(-dx, -dz) : a.riktning + tpSnurr + VARV * 2 * mjuk(0, 0.9, a.snurr);
   const lut = s.groda ? dyklutning(a, dt) : 0;
   if (s.nattdjur) {                                           // flyger, och dyker ner mot dig när den är nära
-    const mal = mat ? 0 : a.paus <= 0 && avst < 9 ? 0.3 : 1.9;
+    const mal = mat ? 0 : vaxt ? 0.8 : a.paus <= 0 && avst < 9 ? 0.3 : 1.9;
     a.flyg = (a.flyg || 0) + (mal - (a.flyg || 0)) * Math.min(1, dt * 2.5);
     p.y += a.flyg + Math.sin(tid * 2.1 + a.fas) * 0.35;
     if (!langtBort(p) && Math.random() < dt * 6) jordsprut(p.x - Math.sin(a.riktning) * 0.6, p.y + 0.2, p.z - Math.cos(a.riktning) * 0.6, 1, 0x1a1228, 0.35);   // ett spår av mörker
@@ -1556,12 +1586,13 @@ function hittaMat(rackvidd = INSTALLNINGAR.sugRackvidd) {      // maten du sikta
   return bast;
 }
 let sagtMat = {};                                             // maten som 6-78 har berättat om
+function uppaten(s) { s.vaxt = s.sug = 0; s.vanta = s.tid ? 0 : slump(60, 100); visaVaxt(s); }   // växer ut igen efter en stund
 function plockaMat(m) {
   m.sug = 0;
   if (!laggIHotbar(m.typ)) return prata('Hotbaren är full!', 3);
   const pos = m.g ? m.g.position : new THREE.Vector3(m.x, m.y, m.z);
   if (m.g) taBortMat(m);
-  else { m.vaxt = 0; m.vanta = m.tid ? 0 : slump(60, 100); visaVaxt(m); }   // växer ut igen efter en stund
+  else uppaten(m);
   skapaMat(pos, 'sugs', m.typ);
   ljud(300, 0.15, 'triangle', 800);
   if (!sagtMat[m.typ]) { sagtMat[m.typ] = true; prata(MATSORTER[m.typ].tips, 7); }
@@ -1804,7 +1835,8 @@ function visaUppdrag() {
 }
 // Nya aliens kryper upp ur marken hela tiden
 function spawna(k) {
-  const v = slump(0, VARV), r = slump(4, 30), p = { x: k.x + Math.cos(v) * r, z: k.z + Math.sin(v) * r };
+  let p;
+  do { const v = slump(0, VARV), r = slump(4, 30); p = { x: k.x + Math.cos(v) * r, z: k.z + Math.sin(v) * r }; } while (iSmasjo(p.x, p.z, 2));   // inte i de små sjöarna
   krockaVagg(p, -99, 2);
   skapaAlien(k.sort, p.x, p.z).plats = k;
 }

@@ -26,6 +26,44 @@ function uppdateraHunger(dt) {
     }
   }
 }
+// Vilda aliens som är hungriga letar upp mat som växer ute. Dyker dyker efter sitt sjögräs i stället (effekter.js)
+function vildMat(a, dt) {
+  if (!humor(a) || a.sort.groda || tranar) return a.vaxtMal = null;
+  a.sokTid -= dt;
+  let hoppa = null;
+  if (a.vaxtMal && (a.vaxtMal.vaxt < 1 || a.sokTid <= 0)) {   // någon annan hann först, eller så gick det inte att komma fram
+    if (a.vaxtMal.vaxt >= 1) hoppa = a.vaxtMal;
+    a.vaxtMal = null;
+    a.sokTid = 0;
+  }
+  if (!a.vaxtMal && a.sokTid <= 0) {
+    const p = a.g.position;
+    let bd = 40;
+    for (const s of vaxande) {
+      if (s.typ !== a.sort.mat || s.vaxt < 1 || s.tid || s === hoppa || Math.hypot(s.x, s.z + 4) < 77) continue;   // inte i trädgårdar eller nära basen
+      const d = Math.hypot(s.x - p.x, s.z - p.z);
+      if (d < bd) { bd = d; a.vaxtMal = s; }
+    }
+    a.sokTid = a.vaxtMal ? 20 : 2;
+    a.tugg = 0;
+  }
+  return a.vaxtMal;
+}
+// Går till maten och tuggar i sig den. Ger farten den ska gå med
+function atVaxande(a, s, dt) {
+  const p = a.g.position, dx = s.x - p.x, dz = s.z - p.z;
+  a.riktning = Math.atan2(dx, dz);
+  if (Math.hypot(dx, dz) > (s.typ === 'malm' ? 2.8 : 1.4)) return a.sort.fart * 0.6;
+  a.ater = true;
+  if ((a.tugg += dt) > 1.8) {
+    uppaten(s);
+    a.vaxtMal = null;
+    a.sokTid = a.tugg = 0;
+    if (!mata(a)) a.glad = 2;
+    if (Math.hypot(p.x - spelare.x, p.z - spelare.z) < 40) { visaHjartan(p, 4); ljud(260, 0.12, 'triangle', 140); }
+  }
+  return 0;
+}
 // Maten landade hos någon som är mätt
 function matTillMatt(m) {
   const nara = aliens.filter(a => a.sort.mat === m.typ && (a.lage === 'hemma' ? a.falt === m.falt && a.vaning === m.vaning : a.lage === 'fri' && !m.falt && a.g.position.distanceTo(m.g.position) < 6));

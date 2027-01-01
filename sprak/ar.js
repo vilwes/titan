@@ -179,7 +179,7 @@ OVERSATTNINGAR.ar = {
   "I grupper här och där i kanjonerna, men inte i basen.": "في مجموعات هنا وهناك في الأودية، لكن ليس في القاعدة.",
   "Långa gröna blad som vajar i sjön.": "أوراق خضراء طويلة تتمايل في البحيرة.",
   "Dyker. Ingen annan vill ha det.": "الغواص. لا أحد غيره يريده.",
-  "På botten av Metansjön.": "في قاع بحيرة الميثان.",
+  "På botten av Metansjön och i de små sjöarna i Östra kanjonen.": "في قاع بحيرة الميثان وفي البحيرات الصغيرة في الوادي الشرقي.",
   "När du har sugit upp det växer det ut igen efter en stund.": "بعد أن تشفطه ينمو من جديد بعد قليل.",
   "En mörk sten med lysande lila kristaller.": "حجر داكن عليه بلورات بنفسجية مضيئة.",
   "Nattol. Ingen annan vill ha den.": "ليلول. لا أحد غيره يريده.",

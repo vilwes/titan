@@ -179,7 +179,7 @@ OVERSATTNINGAR.fi = {
   "I grupper här och där i kanjonerna, men inte i basen.": "Ryhmissä siellä täällä kanjoneissa, mutta ei tukikohdassa.",
   "Långa gröna blad som vajar i sjön.": "Pitkiä vihreitä lehtiä, jotka huojuvat järvessä.",
   "Dyker. Ingen annan vill ha det.": "Sukeltaja. Kukaan muu ei halua sitä.",
-  "På botten av Metansjön.": "Metaanijärven pohjassa.",
+  "På botten av Metansjön och i de små sjöarna i Östra kanjonen.": "Metaanijärven pohjassa ja pienissä järvissä: Itäkanjoni.",
   "När du har sugit upp det växer det ut igen efter en stund.": "Kun olet imenyt sen, se kasvaa takaisin hetken päästä.",
   "En mörk sten med lysande lila kristaller.": "Tumma kivi, jossa on hohtavia violetteja kiteitä.",
   "Nattol. Ingen annan vill ha den.": "Yöol. Kukaan muu ei halua sitä.",
