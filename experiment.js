@@ -1,5 +1,5 @@
 // =====================================================
-//  EXPERIMENTEN: två platser i labbet där man bygger maskiner som undersöker aliens och saker de har tappat
+//  EXPERIMENTEN: två platser i labbet där man bygger maskiner som undersöker aliens, mat och saker som aliens har tappat
 //  När man har undersökt 6 olika saker får man en nyckel
 // =====================================================
 const EXPERIMENTTID = 20, FOR_NYCKEL = 6;                     // sekunder för ett experiment, och hur många olika man måste göra
@@ -9,9 +9,12 @@ const RESULTAT = {                                            // det man får ve
   bla: 'Klart! Dykare håller andan när den dyker, precis som du.',
   natt: 'Klart! Nattol är gjord av ren skugga. Därför tål den inte ljus.',
   slem: 'Klart! Slimet är kallt, kletigt och helt ofarligt.',
-  skuggbit: 'Klart! Skuggbiten väger ingenting alls.',
+  skuggbit: 'Klart! Skuggan väger ingenting alls.',
   vatten: 'Klart! Det är bara vanligt vatten.',
-  har: 'Klart! Håret är elektriskt. Det hjälper Teleportare att teleportera.',
+  har: 'Klart! Telos är elektriskt. Det hjälper Teleportare att teleportera.',
+  svamp: 'Klart! Svampen lyser i mörkret, precis som en nattlampa.',
+  sjogras: 'Klart! Sjögräset har luftbubblor i bladen. Därför står det rakt upp.',
+  malm: 'Klart! Malmen har kristaller som lyser alldeles av sig själva.',
 };
 const forskning = { gjorda: [], nyckel: false, visaNyckel: 0, vanta: 0 };     // gjorda = det du har undersökt
 const sakNamn = typ => T((ALIENSORTER[typ] || MATSORTER[typ]).namn);
@@ -60,7 +63,7 @@ function visaMaskin(m) {                                      // rätt modell p�
   if (!m.typ) return;
   const sort = ALIENSORTER[m.typ], g = new THREE.Group(), modell = sort ? livModell(m.typ) : { delar: MATSORTER[m.typ].delar.map(d => new THREE.Mesh(...d)) };
   g.add(...modell.delar);
-  g.scale.setScalar(sort ? 0.6 : 1.5);
+  g.scale.setScalar(sort ? 0.6 : { svamp: 1, sjogras: 0.6, malm: 1.1 }[m.typ] || 1.5);
   g.position.set(m.knappX, GROTTA.golv + 0.58, m.knappZ);
   scen.add(g);
   m.visas = { g, sort, liv: modell.liv };
@@ -91,12 +94,12 @@ function byggMaskin(m, byggd) {
   melodi(byggd ? [330, 440, 554, 659] : [554, 440, 330]);
   prata(byggd ? 'En experimentmaskin! Undersök 6 olika saker så får du en nyckel.' : 'Borttaget!', 6);
 }
-// Det i hotbaren som går att undersöka: aliens och saker som de har tappat, men inte mat
+// Det i hotbaren som går att undersöka: aliens, mat och saker som aliens har tappat
 const gladIHotbar = typ => aliens.find(a => a.lage === 'hotbar' && a.sortnamn === typ && humor(a) < 2);
 function oppnaLabbmeny(m) {
   const val = borjaMeny(m, m.byggd ? 'Vad vill du undersöka?' : 'Vad vill du bygga?', m.byggd);
   if (!m.byggd) {
-    val('Bygg experimentmaskin', 'Undersök aliens och saker som de har tappat', 'maskin', () => byggMaskin(m, true));
+    val('Bygg experimentmaskin', 'Undersök aliens, mat och saker som aliens har tappat', 'maskin', () => byggMaskin(m, true));
     return val.klar();
   }
   val.rad(T('Experiment: {n} av {m}', forskning.gjorda.length, forskning.nyckel ? Object.keys(RESULTAT).length : FOR_NYCKEL));
@@ -107,7 +110,7 @@ function oppnaLabbmeny(m) {
     else if (ALIENSORTER[typ] && !gladIHotbar(typ)) val(namn, 'För sur! Mata den först.', '#' + typ, null, 'last');
     else val(namn, 'Undersök den här', '#' + typ, () => startaExperiment(m, typ));
   }
-  if (!har.length) val.rad(T('Ta med aliens, eller saker som de har tappat, i hotbaren.'));
+  if (!har.length) val.rad(T('Ta med aliens, mat eller saker som aliens har tappat i hotbaren.'));
   val('Ta bort maskinen', 'Du kan bygga en ny när du vill', 'maskin', () => byggMaskin(m, false), 'bort');
   val.klar();
 }

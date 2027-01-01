@@ -20,9 +20,9 @@ const TAPPAR = { slime: 'slem', natt: 'skuggbit', bla: 'vatten', rosa: 'har' };
   // sak = ingen mat: den går inte att odla och ingen äter den
   Object.assign(MATSORTER, {
     slem: { namn: 'Slime', sak: true, los: 1, mitt: 0.3, delar: [[klump, slem], [liten, slem]], tips: 'Lite slime! Blob tappar lite var femte minut.' },
-    skuggbit: { namn: 'Skuggbit', sak: true, los: 1, mitt: 0.3, delar: [[rok, blankt(0x0c0914, 0x1a0f38, 0.9)]], tips: 'En bit av Nattols skugga! Nattol tappar en bit när den äter.' },
+    skuggbit: { namn: 'Skugga', sak: true, los: 1, mitt: 0.3, delar: [[rok, blankt(0x0c0914, 0x1a0f38, 0.9)]], tips: 'En bit av Nattols skugga! Nattol tappar en bit när den äter.' },
     vatten: { namn: 'Vatten', sak: true, los: 0.9, mitt: 0.3, delar: [[droppe, blankt(0x8fdcff, 0x15506a, 0.65)]], tips: 'Lite vatten från en Dykares skinn! Det är bara vanligt vatten.' },
-    har: { namn: 'Hår', sak: true, los: 1, mitt: 0.3, delar: [[slaIhop(stra), new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 40 })]], tips: 'Lite hår från en Teleportare! Den tappar hår när den äter.' },
+    har: { namn: 'Telos', sak: true, los: 1, mitt: 0.3, delar: [[slaIhop(stra), new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 40 })]], tips: 'Telos! Det är hår från en Teleportare. Den tappar det när den äter.' },
   });
 }
 function tappa(a) {

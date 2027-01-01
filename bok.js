@@ -53,28 +53,52 @@ const MATBOK = {
     tips: 'När du har sugit upp en malm växer den ut igen efter en stund.',
   },
 };
-const FLIKAR = { aliens: BOK, mat: MATBOK };
-const sortnamn = sort => T((ALIENSORTER[sort] || MATBOK[sort]).namn);
+// Fliken Saker: det som aliens tappar
+const SAKBOK = {
+  slem: {
+    ar: 'En mjuk, blå klump som skakar som gelé.',
+    vem: 'Blob tappar lite var femte minut.',
+    tips: 'Blob behöver ingen mat för att tappa slime.',
+  },
+  skuggbit: {
+    ar: 'En mörk liten låga som är alldeles tyst.',
+    vem: 'Nattol, när den äter malm.',
+    tips: 'Skugga är den sak som ger mest pengar.',
+  },
+  vatten: {
+    ar: 'En blank droppe. Det är bara vanligt vatten.',
+    vem: 'Dykare, när den äter sjögräs.',
+    tips: 'Vattnet kommer från Dykarens skinn.',
+  },
+  har: {
+    ar: 'Rosa, elektriskt hår.',
+    vem: 'Teleportare, när den äter svamp.',
+    tips: 'Telos sprakar lite när man tar i det.',
+  },
+};
+const FLIKAR = { aliens: BOK, mat: MATBOK, saker: SAKBOK };
+const iBoken = sort => Object.keys(FLIKAR).find(f => FLIKAR[f][sort]);   // vilken flik sorten hör till
+const sortnamn = sort => T((ALIENSORTER[sort] || MATSORTER[sort]).namn);
 const iFlik = (f = bokFlik) => hittade.filter(s => FLIKAR[f][s]), antalI = (f = bokFlik) => Object.keys(FLIKAR[f]).length;
 const hittade = [];                                           // sorterna du har hittat, i den ordning du hittade dem
 let bokFlik = 'aliens', bokSida = -1, bokFran = null, nySidaTimer;                // -1 = boken är stängd
 
 function hittaSort(sort) {                                    // kallas när du tittar på en alien eller mat
-  if (hittade.includes(sort) || !(BOK[sort] || MATBOK[sort])) return;
+  if (hittade.includes(sort) || !iBoken(sort)) return;
   hittade.push(sort);
   melodi([659, 784, 988, 1319]);
   $('nysida').textContent = '📖 ' + T('Ny sida: ') + sortnamn(sort) + ' (B)';
   $('nysida').classList.add('visa');
   clearTimeout(nySidaTimer);
   nySidaTimer = setTimeout(() => $('nysida').classList.remove('visa'), 7000);
-  bokFlik = BOK[sort] ? 'aliens' : 'mat';
+  bokFlik = iBoken(sort);
   oppnaBok.senast = iFlik().length - 1;                       // boken öppnas på den nya sidan
   visaBokknapp();
 }
-function visaBokknapp() { $('bokknapp').innerHTML = `📖 ${T('Alienboken')} <kbd>B</kbd> <span dir="ltr">${hittade.length}/${antalI('aliens') + antalI('mat')}</span>`; }   // knappen uppe till höger
+function visaBokknapp() { $('bokknapp').innerHTML = `📖 ${T('Alienboken')} <kbd>B</kbd> <span dir="ltr">${hittade.length}/${Object.keys(FLIKAR).reduce((n, f) => n + antalI(f), 0)}</span>`; }   // knappen uppe till höger
 function aterstallBok(d) {                                    // d = en sparning, eller null för en ny värld
   const har = d ? [...(d.bok || []), ...d.aliens.map(a => a[0]), ...d.hotbar.map(r => r[0])] : [];
-  hittade.splice(0, 99, ...new Set(har.filter(s => BOK[s] || MATBOK[s])));
+  hittade.splice(0, 99, ...new Set(har.filter(iBoken)));
   oppnaBok.senast = 0;
   bokFlik = 'aliens';
   $('nysida').classList.remove('visa');
@@ -154,15 +178,15 @@ function ritaBok() {
     bild.alt = '';
     ny('h2', sortnamn(sort), vanster);
     const platser = PLATSER.filter(p => p.sort === sort).map(p => T(p.namn)).join(' · ');
-    const rader = bokFlik === 'mat' ? [['Hur den är', T(s.ar)], ['Vem äter den', T(s.vem)], ['Var den växer', T(s.var)], ['Bra att veta', T(s.tips)]] : [['Hur den är', T(s.ar)], ['Vad den gör', T(s.gor)], ['Vad den äter', T(s.ater)], ['Vad den gillar', T(s.gillar)], ['Var den finns', s.var ? T(s.var) : platser]];
+    const rader = bokFlik === 'saker' ? [['Hur den är', T(s.ar)], ['Vem tappar den', T(s.vem)], ['Vad den är värd', T('{n} pengar', PRISER[sort])], ['Bra att veta', T(s.tips)]] : bokFlik === 'mat' ? [['Hur den är', T(s.ar)], ['Vem äter den', T(s.vem)], ['Var den växer', T(s.var)], ['Bra att veta', T(s.tips)]] : [['Hur den är', T(s.ar)], ['Vad den gör', T(s.gor)], ['Vad den äter', T(s.ater)], ['Vad den gillar', T(s.gillar)], ['Var den finns', s.var ? T(s.var) : platser]];
     for (const [rubrik, text] of rader) { ny('h3', T(rubrik), hoger); ny('p', text, hoger); }
   } else {
     ny('div', '?', vanster).className = 'okand';
     ny('h2', '???', vanster);
-    ny('p', T(bokFlik === 'mat' ? 'Du har inte hittat någon mat än. Titta på det som växer ute på Titan, så får du en sida.' : 'Det finns fler aliens att hitta! Titta på alla nya varelser du möter, så får du en ny sida.'), hoger);
+    ny('p', T(bokFlik === 'saker' ? 'Du har inte hittat några saker än. Mata en alien så tappar den något.' : bokFlik === 'mat' ? 'Du har inte hittat någon mat än. Titta på det som växer ute på Titan, så får du en sida.' : 'Det finns fler aliens att hitta! Titta på alla nya varelser du möter, så får du en ny sida.'), hoger);
   }
   ny('small', T('Hittade: {n} av {m}', iFlik().length, antalI()), vanster);
-  for (const [f, namn] of [['aliens', 'Aliens'], ['mat', 'Mat']]) { const b = $('flik-' + f); b.textContent = T(namn); b.setAttribute('aria-pressed', f === bokFlik); }
+  for (const [f, namn] of [['aliens', 'Aliens'], ['mat', 'Mat'], ['saker', 'Saker']]) { const b = $('flik-' + f); b.textContent = T(namn); b.setAttribute('aria-pressed', f === bokFlik); }
   $('bokrubrik').textContent = T('Alienboken');
   $('bokstang').textContent = T('Stäng');
   $('bokbak').disabled = bokSida === 0;
@@ -174,6 +198,7 @@ $('bokfram').onclick = () => bladdra(1);
 $('bokstang').onclick = stangBok;
 $('flik-aliens').onclick = () => bytFlik('aliens');
 $('flik-mat').onclick = () => bytFlik('mat');
+$('flik-saker').onclick = () => bytFlik('saker');
 $('oppnabok').onclick = oppnaBok;
 $('bokknapp').onclick = () => { if (spelar && !faltmeny && !sover) oppnaBok(); };
 addEventListener('keydown', e => {

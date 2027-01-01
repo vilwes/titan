@@ -27,6 +27,7 @@ function spara() {
     datum: Date.now(), tranar, klocka, sagtMat,
     spelare: { x: spelare.x, z: spelare.z, yaw: spelare.yaw },
     hotbar: hotbar.map(r => [r.typ, r.antal]), vald,
+    pengar,                                           // salj.js
     labb: sparaForskning(),                           // experimenten (experiment.js)
     saker: sparaSaker(),                              // det som aliens har tappat i magnetfälten
     bok: hittade, falten: falten.map(f => f.niva), morka: falten.map(f => f.mork),
@@ -76,6 +77,7 @@ function aterstall(d) {
   ritaHotbar();
   aterstallBok(d);
   aterstallForskning(d && d.labb);
+  pengar = d && d.pengar >= 0 ? d.pengar : STARTPENGAR;
   startat = true;
   if (d) { visaUppdrag(); prata('Välkommen tillbaka!', 4); } else nastaTraning();
 }
@@ -293,8 +295,9 @@ const REGLER = [
   ['Ändra magnetfältet', 'Tryck F vid ett färdigt magnetfält så öppnas en meny. Där kan du bygga en övervåning, lägga på ett nattäcke eller ta bort saker. Aliens som bodde där hamnar i hotbaren.'],
   ['Mörkt magnetfält', 'Nattol försvinner efter 1 minut i ljus. Tryck F vid ett färdigt magnetfält och lägg på ett nattäcke, så blir det mörkt och den stannar kvar.'],
   ['Mat', 'Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dykare äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.'],
-  ['Saker aliens tappar', 'När en alien äter tappar den en sak. Nattol tappar en bit av sin skugga, Dykare tappar lite vatten och Teleportare tappar lite hår. Blob tappar lite slime var femte minut. Du kan suga upp sakerna.'],
-  ['Experiment', 'Det finns två platser i labbet. Gå dit och tryck F för att bygga en experimentmaskin. Där kan du undersöka aliens och saker som de har tappat. Sura aliens går inte att undersöka, så mata dem först. När du har undersökt 6 olika saker får du en nyckel.'],
+  ['Saker aliens tappar', 'När en alien äter tappar den en sak. Nattol tappar skugga, Dykare tappar vatten och Teleportare tappar telos. Blob tappar slime var femte minut. Du kan suga upp sakerna och sälja dem.'],
+  ['Sälj saker', 'I basen står en maskin med ett stort hål. Skjut in saker som aliens har tappat i hålet, så får du pengar. Skugga ger 30, vatten 15, telos 15 och slime 10.'],
+  ['Experiment', 'Det finns två platser i labbet. Gå dit och tryck F för att bygga en experimentmaskin. Där kan du undersöka aliens, mat och saker som aliens har tappat. Sura aliens går inte att undersöka, så mata dem först. När du har undersökt 6 olika saker får du en nyckel.'],
   ['Trädgård', 'Tryck F vid en tom plats och välj trädgård. Välj sedan vad som ska växa: svamp, sjögräs eller malm. Du kan bara odla mat som du har hittat.'],
   ['Uppgradera trädgården', 'Det tar 8 minuter för maten att växa klart. Tryck F vid trädgården för att uppgradera den. Då kan den växa 2x snabbare och 2x mer.'],
   ['Hunger', 'Efter 5 minuter utan mat blir en alien lite ledsen och hungrig. Efter 12 minuter blir den sur och springer runt. Mata en ledsen alien så blir den glad. En sur alien måste du mata två gånger. Glada aliens är mätta och äter inte. Titta på en alien så ser du hur den mår. Blob blir aldrig hungrig.'],
@@ -320,6 +323,7 @@ function bytSprak(nytt) {
   falten.forEach(ritaSkylt);
   labb.ritaSkylt();
   namnskyltar.forEach(rita => rita());
+  saljtexter.forEach(rita => rita());
   visaBokknapp();
   visaUppdrag.sist = visaNamn.sist = null;
   pratTimer = Math.min(pratTimer, 0.01);              // 6-78 säger det igen på rätt språk

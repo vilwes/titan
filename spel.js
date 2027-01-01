@@ -1520,6 +1520,8 @@ function flygSkott(a, dt) {
   const p = a.g.position;
   a.ostoppbar -= dt;
   flyttaSkott(p, a.fart, dt);
+  const maskin = saljTraff(p, a.fart, dt);
+  if (maskin) { studsaButik(p, a.fart, dt); if (maskin.salj) prata('Aliens går inte att sälja!', 4); }
   a.g.rotation.x += dt * 9;
   const ut = Math.hypot(p.x, p.z);
   if (ut > VARLD - 10) { p.x *= (VARLD - 10) / ut; p.z *= (VARLD - 10) / ut; }
@@ -1653,6 +1655,7 @@ function uppdateraMat(dt) {
     }
     if (m.lage === 'skjuten') {
       flyttaSkott(p, m.fart, dt);
+      if (saljMat(m, dt)) continue;                           // rakt in i säljmaskinen
       m.g.rotation.x += dt * 8;
       if (iVagg(p)) { m.fart.set(-m.fart.x * 0.3, Math.min(0, m.fart.y), -m.fart.z * 0.3); krockaVagg(p, 0, 0.5); }
       const golv = Math.max(golvHojd(p.x, p.z, p.y), SJO_Y);
@@ -1699,23 +1702,24 @@ const siktring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.1, 8, 32).rotateX(M
 siktlinje.renderOrder = siktring.renderOrder = 10;              // syns alltid, även framför skyltar
 scen.add(siktlinje, siktring);
 function ritaSikte(typ) {
-  siktlinje.visible = siktring.visible = !!typ;
-  if (!typ) return;
+  siktlinje.visible = siktring.visible = !!typ && !iGrottan(spelare);   // i labbet får man inte skjuta
+  if (!siktlinje.visible) return;
   const { pos, fart } = skottStart(), p = siktGeo.attributes.position;
   let traff = null, n = 0;
   for (let i = 0; i < 240 && !traff; i++) {
     flyttaSkott(pos, fart, 1 / 40);
     if (i > 2 && i % 3 === 0 && n < SIKTPRICKAR) p.setXYZ(n++, pos.x, pos.y, pos.z);
-    traff = skottTraff(pos);
+    traff = saljTraff(pos, fart, 1 / 40) || skottTraff(pos);
   }
   siktGeo.setDrawRange(0, n);
   p.needsUpdate = true;
   const bor = MATSORTER[typ] && traff && traff.f && sortPa(traff.f, traff.v), ater = bor && ALIENSORTER[bor].mat === typ;      // bor det någon där som äter maten?
-  const farg = !traff || !traff.f || (MATSORTER[typ] && !ater) ? 0xffffff : ater || farBo(traff, typ) ? 0x5dffb0 : 0xff4d4d;   // grön = träff, röd = upptaget
+  const farg = traff && traff.salj ? (PRISER[typ] ? 0x5dffb0 : 0xff4d4d) : !traff || !traff.f || (MATSORTER[typ] && !ater) ? 0xffffff : ater || farBo(traff, typ) ? 0x5dffb0 : 0xff4d4d;   // grön = träff, röd = upptaget
   siktMat.color.set(farg);
   siktring.material.color.set(farg);
-  siktring.visible = !!traff;
+  siktring.visible = !!traff && pos.distanceTo(kamera.position) > 3;   // för nära blir ringen jättestor
   siktring.position.copy(pos);
+  if (traff && traff.salj) siktring.rotation.set(Math.PI / 2, BUTIK.vrid, 0, 'YXZ'); else siktring.rotation.set(0, 0, 0);   // mot hålet
 }
 
 // ---------- Ljud ----------
@@ -1834,7 +1838,7 @@ function visaUppdrag() {
   if (tranar) return;
   const har = PLATSER.find(k => Math.hypot(k.x - spelare.x, k.z - spelare.z) < 42);
   const plats = iGrottan(spelare) ? 'Labbet' : Math.hypot(spelare.x, spelare.z + 4) < 42 ? 'Basen' : har ? har.namn : 'Kanjonen', hungriga = aliens.filter(a => a.lage === 'hemma' && humor(a)).length;
-  const text = `<b>${T(plats)}</b><br>${T('Aliens i magnetfälten: {n}', aliens.filter(a => a.lage === 'flyger' || a.lage === 'hemma').length)}${hungriga ? `<br><small>${T('Hungriga aliens: {n}', hungriga)}</small>` : ''}${forskningstext()}`;
+  const text = `<b>${T(plats)}</b><br>💰 <span dir="ltr">${pengar}</span><br>${T('Aliens i magnetfälten: {n}', aliens.filter(a => a.lage === 'flyger' || a.lage === 'hemma').length)}${hungriga ? `<br><small>${T('Hungriga aliens: {n}', hungriga)}</small>` : ''}${forskningstext()}`;
   if (text !== visaUppdrag.sist) $('uppdrag').innerHTML = visaUppdrag.sist = text;
 }
 // Nya aliens kryper upp ur marken hela tiden
@@ -1997,6 +2001,7 @@ function flyttaSpelare(dt) {
   if (s.y < mark(s.x, s.z) + 1.6) krockaIsblock(s);
   if (!krockaGrotta(s)) krockaVagg(s, s.y, 1.2);
   krockaSkepp(s);
+  krockaButik(s);                                             // säljmaskinen (salj.js)
   for (const f of falten) if (f.niva > 1 && s.y < VANING_Y - 0.1 && Math.hypot(s.x - f.x - 5.2, s.z - f.z) < 1.3) { s.vy = 7; s.paMarken = false; }   // ljushissen
   const golv = Math.max(golvHojd(s.x, s.z, s.y), SJO_Y - 1.3);         // i djupt vatten flyter du med huvudet ovanför ytan
   s.vy -= I.gravitation * dt;
@@ -2071,6 +2076,7 @@ function uppdatera(dt, tid) {
   ritaSikte(!aktiv && hotbar[vald].typ);
   if (!tranar) uppdateraHunger(dt);
   uppdateraExperiment(dt, tid);
+  butik.virvel.rotation.z = -tid * 2;
   for (const a of [...aliens]) { uppdateraAlien(a, dt, tid, a === dragen); uppdateraSkugga(a); alienLiv(a, dt, tid, a === dragen); }
   if (dragen) {
     dragen.fangst += dt * INSTALLNINGAR.sugStyrka / dragen.sort.fangtid;
@@ -2083,6 +2089,7 @@ function uppdatera(dt, tid) {
   $('tips').style.display = kn ? 'block' : 'none';
   if (kn) $('tips').textContent = T('Tryck F: ') + knapptext(kn) + odlingstext(kn);
   const maskin = maskinNara();
+  if (vidButiken()) { $('tips').style.display = 'block'; $('tips').textContent = T('Skjut in saker i hålet för att sälja dem'); }
   if (maskin) { $('tips').style.display = 'block'; $('tips').textContent = maskintext(maskin); }
   if (faltmeny) { $('tips').style.display = 'none'; if (Math.hypot(faltmeny.knappX - s.x, faltmeny.knappZ - s.z) > 4.5) stangFaltmeny(); }
   if (vidSangen() && !tranar) { $('tips').style.display = 'block'; $('tips').textContent = T('Tryck F: ') + T(arDag() ? 'Sov till natten' : 'Sov till morgonen'); }
