@@ -23,6 +23,11 @@
   #hotbar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
   .ruta { position: relative; width: 70px; height: 70px; background: #1c0d06b0; border: 3px solid #fff3df55; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
   .ruta.vald { border-color: #7ff5e6; background: #10302ccc; }
+  .ruta .alien.harig { position: relative; display: block; width: 32px; height: 34px; margin-top: 20px; border-radius: 16px 16px 4px 4px; background: repeating-linear-gradient(90deg, #ff4fa8 0 4px, #ff88c8 4px 7px, #e63590 7px 10px) !important; }
+  .ruta .alien.harig u { position: absolute; top: -17px; left: -5px; width: 13px; height: 13px; margin: 0; box-sizing: border-box; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 55%, #101010 0 30%, #fff 34%); }
+  .ruta .alien.harig u:nth-child(2) { top: -22px; left: 9.5px; }
+  .ruta .alien.harig u:nth-child(3) { left: 24px; }
+  .ruta .alien.harig u::after { content: ''; position: absolute; top: 12px; left: 5px; width: 3px; height: 10px; background: #ff4fa8; }
   .ruta small { position: absolute; top: 2px; left: 6px; font-size: 12px; }
   .ruta b { position: absolute; bottom: 1px; right: 6px; font-size: 20px; }
   .alien { width: 34px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 1px; }
@@ -33,6 +38,11 @@
   .alien.skugga { height: 44px; border-radius: 50% 50% 46% 54% / 40% 40% 60% 60%; box-shadow: 0 0 9px 2px #a68cff; gap: 4px; }
   .alien.skugga u { width: 7px; height: 5px; border: 0; background: #fff3a8; }
   .svamp { position: relative; width: 12px; height: 24px; margin-top: 14px; background: #ffe6c8; border-radius: 3px; }
+  .sjogras { position: relative; width: 8px; height: 40px; background: #3fc46a; border-radius: 8px 2px 4px 4px; }
+  .sjogras::before, .sjogras::after { content: ''; position: absolute; bottom: 0; width: 8px; height: 30px; background: #2f9e55; border-radius: 8px 2px 4px 4px; transform-origin: bottom; transform: rotate(-24deg); left: -5px; }
+  .sjogras::after { transform: rotate(24deg); left: 5px; height: 26px; background: #6fdc7a; }
+  .malm { position: relative; width: 40px; height: 16px; margin-top: 22px; background: #4b3d60; border-radius: 9px 9px 5px 5px; }
+  .malm::before { content: ''; position: absolute; left: 3px; bottom: 10px; width: 34px; height: 30px; background: linear-gradient(90deg, #a55cff 0 33%, #d7a2ff 33% 66%, #8a3df0 66%); clip-path: polygon(0 100%, 12% 35%, 32% 75%, 50% 0, 68% 75%, 88% 30%, 100% 100%); }
   .svamp::before { content: ''; position: absolute; left: -14px; top: -14px; width: 40px; height: 20px; background: #2fd0c0; border-radius: 20px 20px 6px 6px; }
   #namn { position: absolute; transform: translate(-50%, -100%); display: none; padding: 3px 14px; background: #10302ccc; border-radius: 9px; font-size: 20px; font-weight: bold; white-space: nowrap; }
   #klocka { position: absolute; top: 18px; right: 22px; font-size: 20px; }
@@ -198,27 +208,27 @@
   </div>
 </div>
 <script src="lib/three.min.js"></script>
-<script src="sprak.js?v=15"></script>
-<script src="sprak/no.js?v=15"></script>
-<script src="sprak/da.js?v=15"></script>
-<script src="sprak/fi.js?v=15"></script>
-<script src="sprak/is.js?v=15"></script>
-<script src="sprak/en.js?v=15"></script>
-<script src="sprak/de.js?v=15"></script>
-<script src="sprak/fr.js?v=15"></script>
-<script src="sprak/es.js?v=15"></script>
-<script src="sprak/it.js?v=15"></script>
-<script src="sprak/ja.js?v=15"></script>
-<script src="sprak/zh.js?v=15"></script>
-<script src="sprak/ar.js?v=15"></script>
-<script src="former.js?v=15"></script>
-<script src="liv.js?v=15"></script>
-<script src="spel.js?v=15"></script>
-<script src="effekter.js?v=15"></script>
-<script src="bok.js?v=15"></script>
-<script src="musik.js?v=15"></script>
-<script src="figurer.js?v=15"></script>
-<script src="film.js?v=15"></script>
-<script src="meny.js?v=15"></script>
+<script src="sprak.js?v=16"></script>
+<script src="sprak/no.js?v=16"></script>
+<script src="sprak/da.js?v=16"></script>
+<script src="sprak/fi.js?v=16"></script>
+<script src="sprak/is.js?v=16"></script>
+<script src="sprak/en.js?v=16"></script>
+<script src="sprak/de.js?v=16"></script>
+<script src="sprak/fr.js?v=16"></script>
+<script src="sprak/es.js?v=16"></script>
+<script src="sprak/it.js?v=16"></script>
+<script src="sprak/ja.js?v=16"></script>
+<script src="sprak/zh.js?v=16"></script>
+<script src="sprak/ar.js?v=16"></script>
+<script src="former.js?v=16"></script>
+<script src="liv.js?v=16"></script>
+<script src="spel.js?v=16"></script>
+<script src="effekter.js?v=16"></script>
+<script src="bok.js?v=16"></script>
+<script src="musik.js?v=16"></script>
+<script src="figurer.js?v=16"></script>
+<script src="film.js?v=16"></script>
+<script src="meny.js?v=16"></script>
 </body>
 </html>

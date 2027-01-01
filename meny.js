@@ -24,7 +24,7 @@ function lasPlats(nr) {
 function spara() {
   if (plats === null || !startat) return false;
   return minne.skriv('plats-' + plats, JSON.stringify({
-    datum: Date.now(), tranar, klocka, sagtSvamp,
+    datum: Date.now(), tranar, klocka, sagtMat,
     spelare: { x: spelare.x, z: spelare.z, yaw: spelare.yaw },
     hotbar: hotbar.map(r => [r.typ, r.antal]), vald,
     bok: hittade, falten: falten.map(f => f.niva), morka: falten.map(f => f.mork),
@@ -40,7 +40,7 @@ function aterstall(d) {
   hotbar.forEach((r, i) => { const [typ, antal] = d && d.hotbar[i] || [null, 0]; r.typ = typ; r.antal = antal; });
   vald = d ? d.vald : 0;
   klocka = d ? d.klocka : 0;
-  sagtSvamp = !!d && d.sagtSvamp;
+  sagtMat = { ...(d && (d.sagtMat || { svamp: d.sagtSvamp })) };
   sagtNatt = false;
   sover = 0;
   spawnTimer = 0;
@@ -49,7 +49,7 @@ function aterstall(d) {
   spelare.y = golvHojd(spelare.x, spelare.z, 0);
   if (d) {
     const ny = (sort, lage) => { const a = skapaAlien(sort, 0, 0); a.lage = lage; return a; };
-    for (const r of hotbar) if (r.typ && r.typ !== 'svamp') for (let i = 0; i < r.antal; i++) ny(r.typ, 'hotbar').g.visible = false;
+    for (const r of hotbar) if (r.typ && !MATSORTER[r.typ]) for (let i = 0; i < r.antal; i++) ny(r.typ, 'hotbar').g.visible = false;
     for (const [sort, f, v, ljus] of d.aliens) {
       const a = ny(sort, 'hemma');
       a.falt = falten[f];
@@ -233,11 +233,11 @@ function ritaPlatser() {
 // ---------- Hur man spelar ----------
 const KNAPPHJALP = [
   [['W', 'A', 'S', 'D'], 'Gå'], [['Mus'], 'Titta runt och sikta'], [['Mellanslag'], 'Hoppa'], [['Shift'], 'Spring (eller tryck W två gånger snabbt)'],
-  [['Vänsterklick'], 'Håll in för att suga upp aliens och svampar'], [['Högerklick', 'E'], 'Skjut iväg det du har valt'],
+  [['Vänsterklick'], 'Håll in för att suga upp aliens och mat'], [['Högerklick', 'E'], 'Skjut iväg det du har valt'],
   [['1–5', 'Mushjul'], 'Välj ruta i hotbaren'], [['F'], 'Tryck på byggknappar och sov i sängen'], [['B'], 'Öppna alienboken'], [['Esc'], 'Pausa'],
 ];
 const REGLER = [
-  ['Aliens', 'Blob är en ljusblå slime som studsar. Teleportare försvinner och dyker upp en bit bort. Dyker är en blå groda som gömmer sig under marken i 5 sekunder. Nattol är en svart skugga som flyger runt på natten och knuffas. Titta på en alien eller på mat så ser du vad den heter.'],
+  ['Aliens', 'Blob är en ljusblå slime som studsar. Teleportare är hårig och kan teleportera. Dyker är en blå groda som simmar och dyker i sjön. Nattol är en svart skugga som flyger runt på natten och knuffas. Titta på en alien eller på mat så ser du vad den heter.'],
   ['Alienboken', 'När du hittar en ny sorts alien får du en ny sida i boken. Tryck B för att läsa hur den är, vad den äter och gillar och var den finns.'],
   ['Dammsugaren', 'Du har en dammsugare på ryggen. Sikta på en alien och håll in vänsterklick tills mätaren är full. Du kan suga hur länge du vill, men inte genom berg.'],
   ['Hotbaren', 'Du har 5 rutor. Varje ruta rymmer 30 av samma sak.'],
@@ -246,7 +246,7 @@ const REGLER = [
   ['Övervåning', 'Tryck F vid ett färdigt magnetfält för att bygga en övervåning till en sort till. Ställ dig i ljushissen för att åka upp.'],
   ['Ändra magnetfältet', 'Tryck F vid ett färdigt magnetfält så öppnas en meny. Där kan du bygga en övervåning, lägga på ett nattäcke eller ta bort saker. Aliens som bodde där hamnar i hotbaren.'],
   ['Mörkt magnetfält', 'Nattol försvinner efter 1 minut i ljus. Tryck F vid ett färdigt magnetfält och lägg på ett nattäcke, så blir det mörkt och den stannar kvar.'],
-  ['Mat', 'Sug upp svampar och skjut dem till dina rosa aliens, Teleportare. De är de enda som äter svamp. Mätta Teleportare är inte rädda för dig.'],
+  ['Mat', 'Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dyker äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.'],
   ['Dag och natt', 'Dagen och natten är 10 minuter var. På natten kommer nattaliens som knuffas, men de håller sig borta från lampor och från basen.'],
   ['Rymdskeppet', 'Gå in i rymdskeppet och tryck F vid sängen för att sova till natten eller morgonen.'],
   ['Spara', 'Spelet sparar sig självt. Du har 20 sparplatser i huvudmenyn.'],

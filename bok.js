@@ -6,25 +6,25 @@ const BOK = {
   slime: {
     ar: 'En mjuk och genomskinlig geléklump. Den har varken ögon eller mun.',
     gor: 'Studsar runt hela dagen.',
-    ater: 'Det vet vi inte än. Den bryr sig inte om svampar.',
+    ater: 'Ingenting! Den bara lever.',
     gillar: 'Att studsa, och att bo ihop med andra av samma sort.',
   },
   rosa: {
-    ar: 'Rosa med tre ögon och två antenner. Den är ganska blyg.',
+    ar: 'Rosa och hårig. Håret täcker hela ansiktet, men den har tre antenner med ett öga på varje. Den är ganska blyg.',
     gor: 'Försvinner och dyker upp en bit bort.',
     ater: 'Svampar! Den är den enda som äter dem.',
     gillar: 'Att bli matad. När den är mätt är den inte rädd för dig.',
   },
   bla: {
     ar: 'En blå groda med prickar och bred mun.',
-    gor: 'Dyker ner under marken och kommer upp på ett nytt ställe.',
-    ater: 'Det vet vi inte än. Svampar vill den inte ha.',
-    gillar: 'Att hoppa runt och gömma sig under marken.',
+    gor: 'Hoppar runt på land. I sjön simmar den och dyker ner till botten.',
+    ater: 'Sjögräs som växer på sjöns botten.',
+    gillar: 'Att hoppa runt och att simma.',
   },
   natt: {
     ar: 'En svart skugga med lysande ögon.',
     gor: 'Flyger runt, knuffar dig och flyger sedan iväg.',
-    ater: 'Ingen vet. Kanske äter den mörker?',
+    ater: 'Malm som sticker ut från bergväggarna.',
     gillar: 'Mörker. I ljus försvinner den efter 1 minut, så ge den ett nattäcke.',
     var: 'Överallt på natten, men aldrig nära lampor.',
   },
@@ -35,8 +35,22 @@ const MATBOK = {
     namn: 'Svamp',
     ar: 'En stor svamp med turkos hatt och vita prickar.',
     vem: 'Teleportare. Ingen annan vill ha den.',
-    var: 'I grupper nästan överallt på Titan, men inte i basen.',
+    var: 'I grupper här och där i kanjonerna, men inte i basen.',
     tips: 'När du har sugit upp en svamp växer den ut igen efter en stund.',
+  },
+  sjogras: {
+    namn: 'Sjögräs',
+    ar: 'Långa gröna blad som vajar i sjön.',
+    vem: 'Dyker. Ingen annan vill ha det.',
+    var: 'På botten av Metansjön.',
+    tips: 'När du har sugit upp det växer det ut igen efter en stund.',
+  },
+  malm: {
+    namn: 'Malm',
+    ar: 'En mörk sten med lysande lila kristaller.',
+    vem: 'Nattol. Ingen annan vill ha den.',
+    var: 'Sticker ut från bergväggarna i kanjonerna.',
+    tips: 'När du har sugit upp en malm växer den ut igen efter en stund.',
   },
 };
 const FLIKAR = { aliens: BOK, mat: MATBOK };
@@ -71,15 +85,16 @@ function aterstallBok(d) {                                    // d = en sparning
 const bokFoton = {};
 function foto(sort) {
   if (bokFoton[sort]) return bokFoton[sort];
-  const P = 360, svamp = sort === 'svamp', delar = svamp ? [new THREE.Mesh(fotGeo, fotMat), new THREE.Mesh(hattGeo, hattMat)] : livModell(sort).delar, s = new THREE.Scene(), k = new THREE.PerspectiveCamera(30, 1, 0.1, 50), mal = new THREE.WebGLRenderTarget(P, P, { encoding: THREE.sRGBEncoding, samples: 4 });
-  const hojd = { slime: 0.55, bla: 0.62, svamp: 0.85 }[sort] || 1.05, ljus = new THREE.DirectionalLight(0xfff0cf, 1);
+  const P = 360, mat = MATSORTER[sort], delar = mat ? mat.delar.map(d => new THREE.Mesh(...d)) : livModell(sort).delar, s = new THREE.Scene(), k = new THREE.PerspectiveCamera(30, 1, 0.1, 50), mal = new THREE.WebGLRenderTarget(P, P, { encoding: THREE.sRGBEncoding, samples: 4 });
+  const hojd = { slime: 0.55, bla: 0.62, rosa: 1.3, svamp: 0.85, sjogras: 0.75, malm: 0.45 }[sort] || 1.05, ljus = new THREE.DirectionalLight(0xfff0cf, 1);
   ljus.position.set(2, 3, 4);
   s.background = new THREE.Color(sort === 'natt' ? 0x8f86c9 : 0xf2c48a);
   const figur = new THREE.Group();
   figur.add(...delar);
   figur.rotation.y = -0.35;
+  if (sort === 'sjogras') figur.scale.setScalar(0.5);
   s.add(ljus, new THREE.HemisphereLight(0xd9dcff, 0xe08a8a, 0.75), figur);
-  k.position.set(0, hojd + 0.7, hojd > 1 ? 5.1 : 4);
+  k.position.set(0, hojd + 0.7, hojd > 1.2 ? 6.1 : hojd > 1 ? 5.1 : 4);
   k.lookAt(0, hojd, 0);
   ritare.setRenderTarget(mal);
   ritare.render(s, k);
