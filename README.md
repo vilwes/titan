@@ -2,7 +2,9 @@
 
 Ett äventyrsspel av Atlas. Du är på Saturnus måne Titan och ska fånga aliens i ett magiskt magnetfält.
 
-**BStarta:** dubbelklicka på `index.html`.
+**Spela på webben:** https://vilwes.github.io/titan/ (dator med tangentbord och mus)
+
+**Starta på datorn:** dubbelklicka på `index.html`.
 
 | Knapp | Vad den gör |
 |---|---|
