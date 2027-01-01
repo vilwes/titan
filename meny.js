@@ -28,7 +28,8 @@ function spara() {
     spelare: { x: spelare.x, z: spelare.z, yaw: spelare.yaw },
     hotbar: hotbar.map(r => [r.typ, r.antal]), vald,
     bok: hittade, falten: falten.map(f => f.niva), morka: falten.map(f => f.mork),
-    odling: falten.map(f => f.odling && [f.odling, ...f.vaxter.map(s => +s.vaxt.toFixed(2))]),
+    odling: falten.map(f => f.odling && [f.odling, ...f.vaxter.map(s => +s.vaxt.toFixed(3))]),
+    odlingUpp: falten.map(f => [+!!f.snabb, +!!f.mer]),         // 2x snabbare och 2x mer
     aliens: aliens.filter(a => a.lage === 'hemma' || a.lage === 'flyger').map(a => [a.sortnamn, falten.indexOf(a.falt), a.vaning, Math.round(a.ljus), Math.round(a.hunger)]),
     hunger: aliens.filter(a => a.lage === 'hotbar' || a.lage === 'sugs').map(a => [a.sortnamn, Math.round(a.hunger)]),   // de i hotbaren
   }));
@@ -38,7 +39,7 @@ function aterstall(d) {
   if (!d || d.tranar) d = null;                       // träningen börjar alltid från början
   for (const a of [...aliens]) taBortAlien(a);
   for (const m of [...losMat]) taBortMat(m);
-  falten.forEach((f, i) => { sattNiva(f, d ? d.falten[i] || 0 : i === 0 ? 1 : 0); const o = d && d.odling && d.odling[i]; sattOdling(f, o && o[0], o ? o.slice(1) : []); f.vaxer = 1; sattMorkt(f, !!(d && d.morka && d.morka[i])); });
+  falten.forEach((f, i) => { sattNiva(f, d ? d.falten[i] || 0 : i === 0 ? 1 : 0); const o = d && d.odling && d.odling[i], upp = o && d.odlingUpp && d.odlingUpp[i] || [0, 0]; f.snabb = !!upp[0]; f.mer = !!upp[1]; sattOdling(f, o && o[0], o ? o.slice(1) : []); f.vaxer = 1; sattMorkt(f, !!(d && d.morka && d.morka[i])); });
   hotbar.forEach((r, i) => { const [typ, antal] = d && d.hotbar[i] || [null, 0]; r.typ = typ; r.antal = antal; });
   vald = d ? d.vald : 0;
   klocka = d ? d.klocka : 0;
@@ -121,8 +122,9 @@ function visaBakgrund() {
 // Små bilder som ritas med kod. bort = ett rött kryss över bilden
 const KRYSS = '<path d="M24 14 L72 62 M72 14 L24 62" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M24 14 L72 62 M72 14 L24 62" stroke="#e0321c" stroke-width="7" stroke-linecap="round"/>';
 function faltbild(sort, bort) {
-  if (sort === 'odling') return `<svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" rx="8" fill="#e9a765"/><ellipse cx="48" cy="55" rx="40" ry="13" fill="#b98a6c"/><ellipse cx="48" cy="54" rx="34" ry="9" fill="#4b2d1e"/>${[[28, 52, 1], [68, 52, 1], [48, 58, 1.35]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-3 0 L-2 -14 H2 L3 0 Z" fill="#fff3df"/><path d="M-12 -12 C-12 -27 12 -27 12 -12 Z" fill="#35c9bd"/><circle cx="-4" cy="-17" r="2" fill="#fff"/><circle cx="4" cy="-16" r="1.6" fill="#fff"/></g>`).join('')}
-    ${bort ? KRYSS : ''}</svg>`;
+  const extra = { snabb: '<path d="M74 4 L58 26 H68 L62 42 L82 18 H71 Z" fill="#ffe27a" stroke="#1c0d06" stroke-width="2"/>', mer: '<circle cx="70" cy="20" r="14" fill="#ffe27a" stroke="#1c0d06" stroke-width="2"/><path d="M70 12 V28 M62 20 H78" stroke="#1c0d06" stroke-width="4"/>' }[sort] || '';
+  if (sort === 'odling' || extra) return `<svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" rx="8" fill="#e9a765"/><ellipse cx="48" cy="55" rx="40" ry="13" fill="#b98a6c"/><ellipse cx="48" cy="54" rx="34" ry="9" fill="#4b2d1e"/>${[[28, 52, 1], [68, 52, 1], [48, 58, 1.35]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-3 0 L-2 -14 H2 L3 0 Z" fill="#fff3df"/><path d="M-12 -12 C-12 -27 12 -27 12 -12 Z" fill="#35c9bd"/><circle cx="-4" cy="-17" r="2" fill="#fff"/><circle cx="4" cy="-16" r="1.6" fill="#fff"/></g>`).join('')}
+    ${extra}${bort ? KRYSS : ''}</svg>`;
   const hog = sort === 'vaning', natt = sort === 'natt', topp = hog ? 8 : 20;
   const kupol = `M12 62 C12 ${topp} 84 ${topp} 84 62 Z`, stjarnor = [[34, 44], [46, 36], [60, 42], [52, 51], [28, 54], [70, 54]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#fff3a8"/>`).join('');
   const alien = (x, y, farg) => `<path d="M${x - 8} ${y} a8 9 0 0 1 16 0 z" fill="${farg}"/><circle cx="${x - 3}" cy="${y - 4}" r="1.5" fill="#fff"/><circle cx="${x + 3}" cy="${y - 4}" r="1.5" fill="#fff"/>`;
@@ -137,6 +139,7 @@ function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj va
   for (const k in knappar) knappar[k] = false;
   const ruta = $('faltmeny');
   ruta.innerHTML = '';
+  ruta.classList.toggle('bred', !!f.odling);                  // trädgårdens meny har två spalter
   const rubrik = document.createElement('h2');
   rubrik.textContent = T(f.niva ? 'Ändra magnetfältet' : odla ? 'Vad ska växa?' : 'Vad vill du bygga?');
   ruta.append(rubrik);
@@ -169,7 +172,13 @@ function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj va
       if (hittade.includes(typ)) val(MATSORTER[typ].namn, f.odling === typ ? 'Det växer här nu' : 'Odla det här', typ, () => byggOdling(f, typ));
       else val('???', 'Inte hittad än', '?', null, 'andra');
     }
-    if (f.odling) val('Ta bort trädgården', 'Maten som växer här försvinner', 'odling', () => rivOdling(f), 'bort');
+    if (f.odling) {
+      if (f.snabb) val('Ta bort 2x snabbare', HAR, 'snabb', () => bytOdling(f, 'snabb'), 'bort');
+      else val('Väx 2x snabbare', 'Maten är klar på 4 minuter i stället för 8', 'snabb', () => bytOdling(f, 'snabb'));
+      if (f.mer) val('Ta bort 2x mer', HAR, 'mer', () => bytOdling(f, 'mer'), 'bort');
+      else val('Väx 2x mer', '16 plantor i stället för 8', 'mer', () => bytOdling(f, 'mer'));
+      val('Ta bort trädgården', 'Maten som växer här försvinner', 'odling', () => rivOdling(f), 'bort');
+    }
   } else if (f.niva === 0) {
     val('Bygg magnetfält', 'Ett hem för en sorts aliens', 'falt', () => byggUt(f));
     val('Bygg trädgård', 'Odla mat till dina aliens', 'odling', () => oppnaFaltmeny(f, true), '', false, true);
@@ -272,6 +281,7 @@ const REGLER = [
   ['Mörkt magnetfält', 'Nattol försvinner efter 1 minut i ljus. Tryck F vid ett färdigt magnetfält och lägg på ett nattäcke, så blir det mörkt och den stannar kvar.'],
   ['Mat', 'Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dyker äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.'],
   ['Trädgård', 'Tryck F vid en tom plats och välj trädgård. Välj sedan vad som ska växa: svamp, sjögräs eller malm. Du kan bara odla mat som du har hittat.'],
+  ['Uppgradera trädgården', 'Det tar 8 minuter för maten att växa klart. Tryck F vid trädgården för att uppgradera den. Då kan den växa 2x snabbare och 2x mer.'],
   ['Hunger', 'Efter 5 minuter utan mat blir en alien lite ledsen och hungrig. Efter 12 minuter blir den sur och springer runt. Mata en ledsen alien så blir den glad. En sur alien måste du mata två gånger. Glada aliens är mätta och äter inte. Titta på en alien så ser du hur den mår. Blob blir aldrig hungrig.'],
   ['Dag och natt', 'Dagen och natten är 10 minuter var. På natten kommer nattaliens som knuffas, men de håller sig borta från lampor och från basen.'],
   ['Rymdskeppet', 'Gå in i rymdskeppet och tryck F vid sängen för att sova till natten eller morgonen.'],

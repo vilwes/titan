@@ -664,7 +664,7 @@ const MATSORTER = {
   sjogras: { namn: 'Sjögräs', antal: 38, los: 0.38, mitt: 1.5, delar: [[grasGeo, grasMat]], tips: 'Sjögräs! Skjut det till en Dyker så äter den upp det.' },
   malm:    { namn: 'Malm',    antal: 50, los: 0.8,  mitt: 0.5, delar: [[malmGeo, malmMat]], tips: 'Malm! Skjut den till en Nattol så äter den upp den.' },
 };
-const ODLADE = 8;                                             // så många plantor får plats i en trädgård (odling.js)
+const ODLADE = 8;                                             // så många plantor får plats i en trädgård, och dubbelt så många om den är uppgraderad (odling.js)
 const SJO = { x: 140, z: 60 }, vaxande = [], vaxtObj = new THREE.Object3D(), UPPAT = new THREE.Vector3(0, 1, 0);
 function visaVaxt(s) {                                        // vaxt: 0 = uppäten, 1 = fullvuxen
   vaxtObj.position.set(s.x, s.y, s.z);
@@ -675,7 +675,7 @@ function visaVaxt(s) {                                        // vaxt: 0 = uppä
 }
 function odla(typ, plats) {                                   // plats(nr) ger { x, y, z, storlek, upp }
   const M = MATSORTER[typ];
-  M.bilder = M.delar.map(([g, m]) => new THREE.InstancedMesh(g, m, M.antal + 6 * ODLADE));   // plats för trädgårdar också
+  M.bilder = M.delar.map(([g, m]) => new THREE.InstancedMesh(g, m, M.antal + 6 * 2 * ODLADE));   // plats för trädgårdar också
   M.bilder.forEach(d => d.instanceMatrix.array.fill(0));
   for (let nr = 0; nr < M.antal; nr++) {
     const s = { typ, nr, vrid: slump(0, 6), vaxt: 1, vanta: 0, sug: 0, upp: UPPAT, ...plats(nr) };
@@ -1561,7 +1561,7 @@ function plockaMat(m) {
   if (!laggIHotbar(m.typ)) return prata('Hotbaren är full!', 3);
   const pos = m.g ? m.g.position : new THREE.Vector3(m.x, m.y, m.z);
   if (m.g) taBortMat(m);
-  else { m.vaxt = 0; m.vanta = m.tid ? slump(5, 15) : slump(60, 100); visaVaxt(m); }   // växer ut igen efter en stund
+  else { m.vaxt = 0; m.vanta = m.tid ? 0 : slump(60, 100); visaVaxt(m); }   // växer ut igen efter en stund
   skapaMat(pos, 'sugs', m.typ);
   ljud(300, 0.15, 'triangle', 800);
   if (!sagtMat[m.typ]) { sagtMat[m.typ] = true; prata(MATSORTER[m.typ].tips, 7); }
@@ -2044,7 +2044,7 @@ function uppdatera(dt, tid) {
   visaNamn(mal, svamp);
   const kn = knappNara();
   $('tips').style.display = kn ? 'block' : 'none';
-  if (kn) $('tips').textContent = T('Tryck F: ') + knapptext(kn);
+  if (kn) $('tips').textContent = T('Tryck F: ') + knapptext(kn) + odlingstext(kn);
   if (faltmeny) { $('tips').style.display = 'none'; if (Math.hypot(faltmeny.knappX - s.x, faltmeny.knappZ - s.z) > 4.5) stangFaltmeny(); }
   if (vidSangen() && !tranar) { $('tips').style.display = 'block'; $('tips').textContent = T('Tryck F: ') + T(arDag() ? 'Sov till natten' : 'Sov till morgonen'); }
   $('sikte').className = mal || svamp ? 'traff' : '';
