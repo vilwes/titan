@@ -294,4 +294,8 @@ OVERSATTNINGAR.fi = {
   "Rosa, elektriskt hår.": "Vaaleanpunaista, sähköistä karvaa.",
   "Teleportare, när den äter svamp.": "Teleporttaaja, kun se syö sieniä.",
   "Telos sprakar lite när man tar i det.": "Telos rätisee vähän, kun siihen koskee.",
+  "Du har {n} pengar": "Sinulla on {n} kolikkoa",
+  "Du har inte råd än. Sälj saker så får du pengar.": "Sinulla ei ole vielä varaa. Myy tavaroita, niin saat rahaa.",
+  "Pengar": "Raha",
+  "Du börjar med 100 pengar. Ett magnetfält eller en trädgård kostar 250, ett nattäcke 300, en övervåning 200, en uppgradering av trädgården 210 och en experimentmaskin 100. Att ta bort något kostar 15.": "Aloitat 100 kolikolla. Magneettikenttä tai puutarha maksaa 250, yöpeite 300, yläkerta 200, puutarhan parannus 210 ja koekone 100. Poistaminen maksaa 15.",
 };

@@ -3,6 +3,7 @@
 // =====================================================
 const PRISER = { skuggbit: 30, vatten: 15, har: 15, slem: 10 };   // pengar för varje sak. Ändra gärna!
 const STARTPENGAR = 100;                                      // det man börjar med
+const KOSTAR = { falt: 250, odling: 250, natt: 300, vaning: 200, uppgradering: 210, maskin: 100, bort: 15 };   // det som byggen kostar. Ändra gärna!
 let pengar = STARTPENGAR, sagtSalj = -1e9;
 const BUTIK = { x: -15, z: 24, vrid: Math.atan2(15, -20), b: 2.5, d: 1, hog: 4.2, halX: -0.95, halY: 1.75, halR: 0.95 };   // b och d = halva bredden och djupet
 const tillButik = (x, z) => { const a = x - BUTIK.x, b = z - BUTIK.z, c = Math.cos(BUTIK.vrid), s = Math.sin(BUTIK.vrid); return [a * c - b * s, a * s + b * c]; };
@@ -119,6 +120,13 @@ function visaPris(pris) {                                     // +30 som flyger 
   scen.add(s);
   hjartan.push({ s, fart: 1.3, liv: 1.4 });
   jordsprut(x, BUTIK.y + BUTIK.halY, z, 10, 0xffc22e, 0.6);
+}
+
+function betala(pris) {                                       // ger false om man inte har råd
+  if (pengar < pris) return false;
+  pengar -= pris;
+  visaUppdrag();
+  return true;
 }
 
 // ---------- Runt maskinen ----------

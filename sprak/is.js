@@ -294,4 +294,8 @@ OVERSATTNINGAR.is = {
   "Rosa, elektriskt hår.": "Bleikt, rafmagnað hár.",
   "Teleportare, när den äter svamp.": "Fjarflytjari, þegar hann borðar sveppi.",
   "Telos sprakar lite när man tar i det.": "Telos snarkar svolítið þegar maður snertir það.",
+  "Du har {n} pengar": "Þú átt {n} peninga",
+  "Du har inte råd än. Sälj saker så får du pengar.": "Þú hefur ekki efni á þessu enn. Seldu hluti og þá færðu peninga.",
+  "Pengar": "Peningar",
+  "Du börjar med 100 pengar. Ett magnetfält eller en trädgård kostar 250, ett nattäcke 300, en övervåning 200, en uppgradering av trädgården 210 och en experimentmaskin 100. Att ta bort något kostar 15.": "Þú byrjar með 100 peninga. Segulsvið eða garður kostar 250, næturhlíf 300, efri hæð 200, uppfærsla á garðinum 210 og tilraunavél 100. Það kostar 15 að fjarlægja eitthvað.",
 };

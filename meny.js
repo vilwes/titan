@@ -150,24 +150,28 @@ function borjaMeny(f, rubriktext, bred) {
   ruta.classList.toggle('bred', bred);                        // långa menyer har två spalter
   const rubrik = document.createElement('h2');
   rubrik.textContent = T(rubriktext);
-  ruta.append(rubrik);
-  const val = (text, info, bild, gor, klass = '', fraga = false, kvar = false) => {
+  const kassa = document.createElement('p');
+  kassa.textContent = '💰 ' + T('Du har {n} pengar', pengar);
+  ruta.append(rubrik, kassa);
+  const val = (text, info, bild, gor, klass = '', fraga = false, kvar = false, pris = 0) => {
     const b = document.createElement('button'), nr = ruta.querySelectorAll('button').length + 1, ord = document.createElement('span'), titel = document.createElement('strong'), rad = document.createElement('small');
     const visa = t => { titel.textContent = `${nr}. ${t === '???' ? t : T(t)}`; };
     visa(text);
-    rad.textContent = info && T(info);
+    const fattig = pris > pengar;
+    rad.textContent = info && T(fattig ? 'Du har inte råd än. Sälj saker så får du pengar.' : info);
     ord.append(titel, rad);
     if (bild[0] === '#') b.innerHTML = `<img src="${foto(bild.slice(1))}" alt="">`;   // #svamp = fotot av en svamp
     else if (bild === '?') b.innerHTML = '<i>?</i>';
     else if (bild) b.innerHTML = faltbild(bild, klass === 'bort');
-    b.disabled = bild === '?' || klass === 'last';            // går inte att välja
+    b.disabled = bild === '?' || klass === 'last' || fattig;   // går inte att välja
     b.append(ord);
+    if (pris) { const e = document.createElement('em'); e.textContent = '💰 ' + pris; e.dir = 'ltr'; b.append(e); }
     b.className = klass;
     b.onclick = () => {
       if (fraga && !b.saker) { b.saker = true; return visa('Säker?'); }   // hela platsen måste man trycka två gånger på
       if (kvar) return gor();                                 // öppnar nästa meny
       stangFaltmeny();
-      if (gor) gor();
+      if (gor && betala(pris)) gor();
     };
     ruta.append(b);
   };
@@ -186,26 +190,26 @@ function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj va
     val.rad(T('Bara mat som du har hittat kan växa här.'));
     for (const typ in MATSORTER) {
       if (MATSORTER[typ].sak) continue;                       // bara mat kan växa
-      if (hittade.includes(typ)) val(MATSORTER[typ].namn, f.odling === typ ? 'Det växer här nu' : 'Odla det här', '#' + typ, () => byggOdling(f, typ));
+      if (hittade.includes(typ)) val(MATSORTER[typ].namn, f.odling === typ ? 'Det växer här nu' : 'Odla det här', '#' + typ, () => byggOdling(f, typ), '', false, false, f.odling ? 0 : KOSTAR.odling);   // att byta mat är gratis
       else val('???', 'Inte hittad än', '?', null, 'andra');
     }
     if (f.odling) {
-      if (f.snabb) val('Ta bort 2x snabbare', HAR, 'snabb', () => bytOdling(f, 'snabb'), 'bort');
-      else val('Väx 2x snabbare', 'Maten är klar på 4 minuter i stället för 8', 'snabb', () => bytOdling(f, 'snabb'));
-      if (f.mer) val('Ta bort 2x mer', HAR, 'mer', () => bytOdling(f, 'mer'), 'bort');
-      else val('Väx 2x mer', '16 plantor i stället för 8', 'mer', () => bytOdling(f, 'mer'));
-      val('Ta bort trädgården', 'Maten som växer här försvinner', 'odling', () => rivOdling(f), 'bort');
+      if (f.snabb) val('Ta bort 2x snabbare', HAR, 'snabb', () => bytOdling(f, 'snabb'), 'bort', false, false, KOSTAR.bort);
+      else val('Väx 2x snabbare', 'Maten är klar på 4 minuter i stället för 8', 'snabb', () => bytOdling(f, 'snabb'), '', false, false, KOSTAR.uppgradering);
+      if (f.mer) val('Ta bort 2x mer', HAR, 'mer', () => bytOdling(f, 'mer'), 'bort', false, false, KOSTAR.bort);
+      else val('Väx 2x mer', '16 plantor i stället för 8', 'mer', () => bytOdling(f, 'mer'), '', false, false, KOSTAR.uppgradering);
+      val('Ta bort trädgården', 'Maten som växer här försvinner', 'odling', () => rivOdling(f), 'bort', false, false, KOSTAR.bort);
     }
   } else if (f.niva === 0) {
-    val('Bygg magnetfält', 'Ett hem för en sorts aliens', 'falt', () => byggUt(f));
-    val('Bygg trädgård', 'Odla mat till dina aliens', 'odling', () => oppnaFaltmeny(f, true), '', false, true);
+    val('Bygg magnetfält', 'Ett hem för en sorts aliens', 'falt', () => byggUt(f), '', false, false, KOSTAR.falt);
+    val('Bygg trädgård', 'Odla mat till dina aliens', 'odling', () => oppnaFaltmeny(f, true), '', false, true, KOSTAR.odling);   // man betalar när man har valt mat
   }
   else {
-    if (f.niva === 1) val('Bygg övervåning', 'Plats för en sort till', 'vaning', () => byggUt(f));
-    else val('Ta bort övervåningen', HAR, 'vaning', () => rivNer(f, 1), 'bort');
-    if (f.mork) val('Ta bort nattäcket', HAR, 'natt', () => bytMorkt(f), 'bort');
-    else val('Lägg på nattäcke', 'Mörkt inuti, så att Nattol kan bo här', 'natt', () => bytMorkt(f));
-    if (!tranar) val('Ta bort magnetfältet', 'Dina aliens hamnar i hotbaren', 'falt', () => rivNer(f, 0), 'bort', true);
+    if (f.niva === 1) val('Bygg övervåning', 'Plats för en sort till', 'vaning', () => byggUt(f), '', false, false, KOSTAR.vaning);
+    else val('Ta bort övervåningen', HAR, 'vaning', () => rivNer(f, 1), 'bort', false, false, KOSTAR.bort);
+    if (f.mork) val('Ta bort nattäcket', HAR, 'natt', () => bytMorkt(f), 'bort', false, false, KOSTAR.bort);
+    else val('Lägg på nattäcke', 'Mörkt inuti, så att Nattol kan bo här', 'natt', () => bytMorkt(f), '', false, false, KOSTAR.natt);
+    if (!tranar) val('Ta bort magnetfältet', 'Dina aliens hamnar i hotbaren', 'falt', () => rivNer(f, 0), 'bort', true, false, KOSTAR.bort);
   }
   val.klar();
 }
@@ -296,6 +300,7 @@ const REGLER = [
   ['Mörkt magnetfält', 'Nattol försvinner efter 1 minut i ljus. Tryck F vid ett färdigt magnetfält och lägg på ett nattäcke, så blir det mörkt och den stannar kvar.'],
   ['Mat', 'Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dykare äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.'],
   ['Saker aliens tappar', 'När en alien äter tappar den en sak. Nattol tappar skugga, Dykare tappar vatten och Teleportare tappar telos. Blob tappar slime var femte minut. Du kan suga upp sakerna och sälja dem.'],
+  ['Pengar', 'Du börjar med 100 pengar. Ett magnetfält eller en trädgård kostar 250, ett nattäcke 300, en övervåning 200, en uppgradering av trädgården 210 och en experimentmaskin 100. Att ta bort något kostar 15.'],
   ['Sälj saker', 'I basen står en maskin med ett stort hål. Skjut in saker som aliens har tappat i hålet, så får du pengar. Skugga ger 30, vatten 15, telos 15 och slime 10.'],
   ['Experiment', 'Det finns två platser i labbet. Gå dit och tryck F för att bygga en experimentmaskin. Där kan du undersöka aliens, mat och saker som aliens har tappat. Sura aliens går inte att undersöka, så mata dem först. När du har undersökt 6 olika saker får du en nyckel.'],
   ['Trädgård', 'Tryck F vid en tom plats och välj trädgård. Välj sedan vad som ska växa: svamp, sjögräs eller malm. Du kan bara odla mat som du har hittat.'],

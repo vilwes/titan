@@ -294,4 +294,8 @@ OVERSATTNINGAR.ja = {
   "Rosa, elektriskt hår.": "ピンク色の電気をおびた毛。",
   "Teleportare, när den äter svamp.": "テレポーターがキノコを食べたとき。",
   "Telos sprakar lite när man tar i det.": "さわると少しパチパチするよ。",
+  "Du har {n} pengar": "持っているお金:{n}コイン",
+  "Du har inte råd än. Sälj saker så får du pengar.": "まだお金が足りないよ。ものを売ってお金をもらおう。",
+  "Pengar": "お金",
+  "Du börjar med 100 pengar. Ett magnetfält eller en trädgård kostar 250, ett nattäcke 300, en övervåning 200, en uppgradering av trädgården 210 och en experimentmaskin 100. Att ta bort något kostar 15.": "最初は100コイン持っているよ。磁場と畑は250、夜のカバーは300、2階は200、畑のアップグレードは210、実験マシンは100。何かをなくすのは15だよ。",
 };

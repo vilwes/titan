@@ -294,4 +294,8 @@ OVERSATTNINGAR.ar = {
   "Rosa, elektriskt hår.": "شعر وردي كهربائي.",
   "Teleportare, när den äter svamp.": "المنتقل، عندما يأكل الفطر.",
   "Telos sprakar lite när man tar i det.": "يطقطق التيلوس قليلاً عندما تلمسه.",
+  "Du har {n} pengar": "لديك {n} من النقود",
+  "Du har inte råd än. Sälj saker så får du pengar.": "ليس لديك مال كافٍ بعد. بع الأشياء لتحصل على المال.",
+  "Pengar": "المال",
+  "Du börjar med 100 pengar. Ett magnetfält eller en trädgård kostar 250, ett nattäcke 300, en övervåning 200, en uppgradering av trädgården 210 och en experimentmaskin 100. Att ta bort något kostar 15.": "تبدأ بـ 100 من النقود. المجال المغناطيسي أو الحديقة بـ 250، والغطاء الليلي بـ 300، والطابق العلوي بـ 200، وتطوير الحديقة بـ 210، وآلة التجارب بـ 100. إزالة أي شيء تكلف 15.",
 };

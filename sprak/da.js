@@ -294,4 +294,8 @@ OVERSATTNINGAR.da = {
   "Rosa, elektriskt hår.": "Lyserødt, elektrisk hår.",
   "Teleportare, när den äter svamp.": "Teleportør, når den spiser svampe.",
   "Telos sprakar lite när man tar i det.": "Telos knitrer lidt, når man rører ved det.",
+  "Du har {n} pengar": "Du har {n} penge",
+  "Du har inte råd än. Sälj saker så får du pengar.": "Du har ikke råd endnu. Sælg ting, så får du penge.",
+  "Pengar": "Penge",
+  "Du börjar med 100 pengar. Ett magnetfält eller en trädgård kostar 250, ett nattäcke 300, en övervåning 200, en uppgradering av trädgården 210 och en experimentmaskin 100. Att ta bort något kostar 15.": "Du starter med 100 penge. Et magnetfelt eller en have koster 250, et natdække 300, en overetage 200, en opgradering af haven 210 og en eksperimentmaskine 100. Det koster 15 at fjerne noget.",
 };

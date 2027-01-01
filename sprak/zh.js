@@ -294,4 +294,8 @@ OVERSATTNINGAR.zh = {
   "Rosa, elektriskt hår.": "带电的粉色毛。",
   "Teleportare, när den äter svamp.": "传送者吃蘑菇时掉落。",
   "Telos sprakar lite när man tar i det.": "摸到特洛斯时会噼啪作响。",
+  "Du har {n} pengar": "你有{n}个金币",
+  "Du har inte råd än. Sälj saker så får du pengar.": "钱还不够。卖东西就能得到钱。",
+  "Pengar": "钱",
+  "Du börjar med 100 pengar. Ett magnetfält eller en trädgård kostar 250, ett nattäcke 300, en övervåning 200, en uppgradering av trädgården 210 och en experimentmaskin 100. Att ta bort något kostar 15.": "你一开始有100个金币。磁场或菜园要250,夜罩300,楼上200,菜园升级210,实验机100。拆除东西要15。",
 };

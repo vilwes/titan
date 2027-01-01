@@ -99,7 +99,7 @@ const gladIHotbar = typ => aliens.find(a => a.lage === 'hotbar' && a.sortnamn ==
 function oppnaLabbmeny(m) {
   const val = borjaMeny(m, m.byggd ? 'Vad vill du undersöka?' : 'Vad vill du bygga?', m.byggd);
   if (!m.byggd) {
-    val('Bygg experimentmaskin', 'Undersök aliens, mat och saker som aliens har tappat', 'maskin', () => byggMaskin(m, true));
+    val('Bygg experimentmaskin', 'Undersök aliens, mat och saker som aliens har tappat', 'maskin', () => byggMaskin(m, true), '', false, false, KOSTAR.maskin);
     return val.klar();
   }
   val.rad(T('Experiment: {n} av {m}', forskning.gjorda.length, forskning.nyckel ? Object.keys(RESULTAT).length : FOR_NYCKEL));
@@ -111,7 +111,7 @@ function oppnaLabbmeny(m) {
     else val(namn, 'Undersök den här', '#' + typ, () => startaExperiment(m, typ));
   }
   if (!har.length) val.rad(T('Ta med aliens, mat eller saker som aliens har tappat i hotbaren.'));
-  val('Ta bort maskinen', 'Du kan bygga en ny när du vill', 'maskin', () => byggMaskin(m, false), 'bort');
+  val('Ta bort maskinen', 'Du kan bygga en ny när du vill', 'maskin', () => byggMaskin(m, false), 'bort', false, false, KOSTAR.bort);
   val.klar();
 }
 function startaExperiment(m, typ) {

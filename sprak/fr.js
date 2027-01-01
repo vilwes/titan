@@ -294,4 +294,8 @@ OVERSATTNINGAR.fr = {
   "Rosa, elektriskt hår.": "Des poils roses et électriques.",
   "Teleportare, när den äter svamp.": "Téléporteur, quand il mange des champignons.",
   "Telos sprakar lite när man tar i det.": "Le telos crépite un peu quand on le touche.",
+  "Du har {n} pengar": "Tu as {n} pièces",
+  "Du har inte råd än. Sälj saker så får du pengar.": "Tu n'as pas encore assez d'argent. Vends des objets pour en gagner.",
+  "Pengar": "Argent",
+  "Du börjar med 100 pengar. Ett magnetfält eller en trädgård kostar 250, ett nattäcke 300, en övervåning 200, en uppgradering av trädgården 210 och en experimentmaskin 100. Att ta bort något kostar 15.": "Tu commences avec 100 pièces. Un champ magnétique ou un jardin coûte 250, une couverture de nuit 300, un étage 200, une amélioration du jardin 210 et une machine à expériences 100. Enlever quelque chose coûte 15.",
 };
