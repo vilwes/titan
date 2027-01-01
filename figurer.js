@@ -2,14 +2,21 @@
 //  FIGURERNA i filmen: MR. Anton och roboten 6-78
 // =====================================================
 const fargton = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
-function textskylt(text, bredd, bakgrund, farg) {             // en liten skylt med text på
+const namnskyltar = [];                                       // ritas om när man byter språk
+function textskylt(text, bredd, bakgrund, farg) {             // en liten skylt med ett namn på
   const duk = document.createElement('canvas'), c = duk.getContext('2d');
   duk.width = 256; duk.height = 96;
-  c.fillStyle = bakgrund; c.fillRect(0, 0, 256, 96);
-  c.fillStyle = farg; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `bold ${text.length > 5 ? 42 : 74}px "Trebuchet MS", sans-serif`;
-  c.fillText(text, 128, 52);
-  const yta = new THREE.CanvasTexture(duk);
+  const yta = new THREE.CanvasTexture(duk), stil = px => `bold ${px}px "Trebuchet MS", sans-serif`;
+  const rita = () => {
+    c.fillStyle = bakgrund; c.fillRect(0, 0, 256, 96);
+    c.fillStyle = farg; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = stil(74);
+    c.font = stil(Math.min(74, Math.floor(74 * 226 / c.measureText(T(text)).width)));   // långa namn blir mindre så de får plats
+    c.fillText(T(text), 128, 52);
+    yta.needsUpdate = true;
+  };
+  rita();
+  namnskyltar.push(rita);
   yta.encoding = THREE.sRGBEncoding;
   return new THREE.Mesh(new THREE.PlaneGeometry(bredd, bredd * 0.375), new THREE.MeshBasicMaterial({ map: yta }));
 }

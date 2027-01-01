@@ -43,12 +43,18 @@ const labb = { inne: new THREE.Group(), bubblor: [], holo: null, sagt: false };
   const lada = (lista, b, h, d, x, y, z, farg, vrid = 0) => lista.push({ geo: new THREE.BoxGeometry(b, h, d).rotateY(vrid).translate(x, y, z), farg });
   const ror = (lista, r1, r2, h, x, y, z, farg, n = 14) => lista.push({ geo: new THREE.CylinderGeometry(r1, r2, h, n).translate(x, y, z), farg });
   const lysande = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const skylt = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 1.2), malning(512, 176, c => {
+  const ritaSkylten = c => {                                  // ordet byts när man byter språk
+    c.shadowBlur = 0;
     c.fillStyle = '#10302c'; c.fillRect(0, 0, 512, 176);
     c.strokeStyle = '#7ff5e6'; c.lineWidth = 12; c.strokeRect(12, 12, 488, 152);
-    c.fillStyle = '#eafffb'; c.font = 'bold 128px "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.shadowColor = '#7ff5e6'; c.shadowBlur = 22; c.fillText('LAB', 256, 94);
-  }));
+    c.fillStyle = '#eafffb'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const ord = T('LAB'), stil = px => `bold ${px}px "Trebuchet MS", sans-serif`;
+    c.font = stil(128);
+    c.font = stil(Math.min(128, Math.floor(128 * 440 / c.measureText(ord).width)));   // långa ord blir mindre så de får plats
+    c.shadowColor = '#7ff5e6'; c.shadowBlur = 22; c.fillText(ord, 256, 94);
+  };
+  const skylt = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 1.2), malning(512, 176, ritaSkylten));
+  labb.ritaSkylt = () => { ritaSkylten(skylt.material.map.image.getContext('2d')); skylt.material.map.needsUpdate = true; };
   skylt.position.set(0, 4.75, 2.77);
   lada(hallare, 3.8, 1.5, 0.22, 0, 4.75, 2.64, METALL);
   for (const s of [-1, 1]) {

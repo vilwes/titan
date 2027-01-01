@@ -95,7 +95,7 @@ function nastaReplik() {
   for (const a of filmFigurer.aliens) a.visible = r.bild === 'aliens';
   filmen.text = [...T(r.text)];
   filmen.fart = filmen.text.length / (1 + r.text.length / 30);   // lika lång tid på alla språk
-  $('filmnamn').textContent = r.vem;
+  $('filmnamn').textContent = T(r.vem);
   $('filmnamn').className = r.vem === '6-78' ? 'robot' : '';
   $('filmnasta').textContent = T(filmen.nr === FILM.length - 1 ? 'Starta äventyret' : 'Nästa');
   $('filmhoppa').textContent = T('Hoppa över');

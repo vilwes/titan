@@ -27,6 +27,7 @@ function spara() {
     datum: Date.now(), tranar, klocka, sagtMat,
     spelare: { x: spelare.x, z: spelare.z, yaw: spelare.yaw },
     hotbar: hotbar.map(r => [r.typ, r.antal]), vald,
+    labb: sparaForskning(),                           // experimenten (experiment.js)
     saker: sparaSaker(),                              // det som aliens har tappat i magnetfälten
     bok: hittade, falten: falten.map(f => f.niva), morka: falten.map(f => f.mork),
     odling: falten.map(f => f.odling && [f.odling, ...f.vaxter.map(s => +s.vaxt.toFixed(3))]),
@@ -74,6 +75,7 @@ function aterstall(d) {
   visaUppdrag.sist = null;
   ritaHotbar();
   aterstallBok(d);
+  aterstallForskning(d && d.labb);
   startat = true;
   if (d) { visaUppdrag(); prata('Välkommen tillbaka!', 4); } else nastaTraning();
 }
@@ -125,6 +127,7 @@ function visaBakgrund() {
 const KRYSS = '<path d="M24 14 L72 62 M72 14 L24 62" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M24 14 L72 62 M72 14 L24 62" stroke="#e0321c" stroke-width="7" stroke-linecap="round"/>';
 function faltbild(sort, bort) {
   const extra = { snabb: '<path d="M74 4 L58 26 H68 L62 42 L82 18 H71 Z" fill="#ffe27a" stroke="#1c0d06" stroke-width="2"/>', mer: '<circle cx="70" cy="20" r="14" fill="#ffe27a" stroke="#1c0d06" stroke-width="2"/><path d="M70 12 V28 M62 20 H78" stroke="#1c0d06" stroke-width="4"/>' }[sort] || '';
+  if (sort === 'maskin') return `<svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" rx="8" fill="#8fa3ad"/><rect x="30" y="12" width="36" height="44" fill="#dff6ff"/><path d="M39 52 a9 11 0 0 1 18 0 z" fill="#ff4fa8"/><circle cx="45" cy="47" r="1.8" fill="#fff"/><circle cx="51" cy="47" r="1.8" fill="#fff"/><path d="M26 54 H70 L74 66 H22 Z M30 6 H66 L70 14 H26 Z" fill="#3b4148"/><path d="M26 54 H70 M26 14 H70" stroke="#ffc22e" stroke-width="4"/><path d="M28 32 H68" stroke="#1fc9b4" stroke-width="3"/>${bort ? KRYSS : ''}</svg>`;
   if (sort === 'odling' || extra) return `<svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" rx="8" fill="#e9a765"/><ellipse cx="48" cy="55" rx="40" ry="13" fill="#b98a6c"/><ellipse cx="48" cy="54" rx="34" ry="9" fill="#4b2d1e"/>${[[28, 52, 1], [68, 52, 1], [48, 58, 1.35]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-3 0 L-2 -14 H2 L3 0 Z" fill="#fff3df"/><path d="M-12 -12 C-12 -27 12 -27 12 -12 Z" fill="#35c9bd"/><circle cx="-4" cy="-17" r="2" fill="#fff"/><circle cx="4" cy="-16" r="1.6" fill="#fff"/></g>`).join('')}
     ${extra}${bort ? KRYSS : ''}</svg>`;
   const hog = sort === 'vaning', natt = sort === 'natt', topp = hog ? 8 : 20;
@@ -135,15 +138,16 @@ function faltbild(sort, bort) {
     ${hog ? '<path d="M19 42 H77" stroke="#5fd8ff" stroke-width="4"/>' + alien(40, 40, '#ff4fa8') + alien(56, 61, '#2f6bff') : natt ? alien(48, 62, '#4b3a86') : alien(48, 61, '#2f6bff')}
     ${bort ? KRYSS : ''}</svg>`;
 }
-function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj vad som ska växa i trädgården
+// Börjar på en ny meny. val(...) lägger till en knapp, val.rad(...) en rad text och val.klar() visar menyn
+function borjaMeny(f, rubriktext, bred) {
   faltmeny = f;
   sugPa = blasPa = springLas = false;
   for (const k in knappar) knappar[k] = false;
   const ruta = $('faltmeny');
   ruta.innerHTML = '';
-  ruta.classList.toggle('bred', !!f.odling);                  // trädgårdens meny har två spalter
+  ruta.classList.toggle('bred', bred);                        // långa menyer har två spalter
   const rubrik = document.createElement('h2');
-  rubrik.textContent = T(f.niva ? 'Ändra magnetfältet' : odla ? 'Vad ska växa?' : 'Vad vill du bygga?');
+  rubrik.textContent = T(rubriktext);
   ruta.append(rubrik);
   const val = (text, info, bild, gor, klass = '', fraga = false, kvar = false) => {
     const b = document.createElement('button'), nr = ruta.querySelectorAll('button').length + 1, ord = document.createElement('span'), titel = document.createElement('strong'), rad = document.createElement('small');
@@ -151,10 +155,10 @@ function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj va
     visa(text);
     rad.textContent = info && T(info);
     ord.append(titel, rad);
-    if (MATSORTER[bild]) b.innerHTML = `<img src="${foto(bild)}" alt="">`;
+    if (bild[0] === '#') b.innerHTML = `<img src="${foto(bild.slice(1))}" alt="">`;   // #svamp = fotot av en svamp
     else if (bild === '?') b.innerHTML = '<i>?</i>';
     else if (bild) b.innerHTML = faltbild(bild, klass === 'bort');
-    b.disabled = bild === '?';                                // mat som du inte har hittat
+    b.disabled = bild === '?' || klass === 'last';            // går inte att välja
     b.append(ord);
     b.className = klass;
     b.onclick = () => {
@@ -165,14 +169,22 @@ function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj va
     };
     ruta.append(b);
   };
+  val.rad = text => { const p = document.createElement('p'); p.textContent = text; ruta.append(p); };
+  val.klar = () => {
+    val('Stäng', '', '', null, 'andra');
+    ruta.style.display = 'grid';
+    if (document.pointerLockElement) document.exitPointerLock();   // så att du kan klicka med musen
+  };
+  return val;
+}
+function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj vad som ska växa i trädgården
+  const val = borjaMeny(f, f.niva ? 'Ändra magnetfältet' : odla ? 'Vad ska växa?' : 'Vad vill du bygga?', !!f.odling);
   const HAR = 'Du har den här. Klicka för att ta bort den';
   if (odla) {
-    const rad = document.createElement('p');
-    rad.textContent = T('Bara mat som du har hittat kan växa här.');
-    ruta.append(rad);
+    val.rad(T('Bara mat som du har hittat kan växa här.'));
     for (const typ in MATSORTER) {
       if (MATSORTER[typ].sak) continue;                       // bara mat kan växa
-      if (hittade.includes(typ)) val(MATSORTER[typ].namn, f.odling === typ ? 'Det växer här nu' : 'Odla det här', typ, () => byggOdling(f, typ));
+      if (hittade.includes(typ)) val(MATSORTER[typ].namn, f.odling === typ ? 'Det växer här nu' : 'Odla det här', '#' + typ, () => byggOdling(f, typ));
       else val('???', 'Inte hittad än', '?', null, 'andra');
     }
     if (f.odling) {
@@ -193,9 +205,7 @@ function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj va
     else val('Lägg på nattäcke', 'Mörkt inuti, så att Nattol kan bo här', 'natt', () => bytMorkt(f));
     if (!tranar) val('Ta bort magnetfältet', 'Dina aliens hamnar i hotbaren', 'falt', () => rivNer(f, 0), 'bort', true);
   }
-  val('Stäng', '', '', null, 'andra');
-  ruta.style.display = 'grid';
-  if (document.pointerLockElement) document.exitPointerLock();   // så att du kan klicka med musen
+  val.klar();
 }
 function stangFaltmeny(vidare = true) {                       // vidare = fortsätt spela direkt
   faltmeny = null;
@@ -284,6 +294,7 @@ const REGLER = [
   ['Mörkt magnetfält', 'Nattol försvinner efter 1 minut i ljus. Tryck F vid ett färdigt magnetfält och lägg på ett nattäcke, så blir det mörkt och den stannar kvar.'],
   ['Mat', 'Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dykare äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.'],
   ['Saker aliens tappar', 'När en alien äter tappar den en sak. Nattol tappar en bit av sin skugga, Dykare tappar lite vatten och Teleportare tappar lite hår. Blob tappar lite slime var femte minut. Du kan suga upp sakerna.'],
+  ['Experiment', 'Det finns två platser i labbet. Gå dit och tryck F för att bygga en experimentmaskin. Där kan du undersöka aliens och saker som de har tappat. Sura aliens går inte att undersöka, så mata dem först. När du har undersökt 6 olika saker får du en nyckel.'],
   ['Trädgård', 'Tryck F vid en tom plats och välj trädgård. Välj sedan vad som ska växa: svamp, sjögräs eller malm. Du kan bara odla mat som du har hittat.'],
   ['Uppgradera trädgården', 'Det tar 8 minuter för maten att växa klart. Tryck F vid trädgården för att uppgradera den. Då kan den växa 2x snabbare och 2x mer.'],
   ['Hunger', 'Efter 5 minuter utan mat blir en alien lite ledsen och hungrig. Efter 12 minuter blir den sur och springer runt. Mata en ledsen alien så blir den glad. En sur alien måste du mata två gånger. Glada aliens är mätta och äter inte. Titta på en alien så ser du hur den mår. Blob blir aldrig hungrig.'],
@@ -307,6 +318,8 @@ function bytSprak(nytt) {
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
   ritaSenast();
   falten.forEach(ritaSkylt);
+  labb.ritaSkylt();
+  namnskyltar.forEach(rita => rita());
   visaBokknapp();
   visaUppdrag.sist = visaNamn.sist = null;
   pratTimer = Math.min(pratTimer, 0.01);              // 6-78 säger det igen på rätt språk

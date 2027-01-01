@@ -86,15 +86,15 @@ const bokFoton = {};
 function foto(sort) {
   if (bokFoton[sort]) return bokFoton[sort];
   const P = 360, mat = MATSORTER[sort], delar = mat ? mat.delar.map(d => new THREE.Mesh(...d)) : livModell(sort).delar, s = new THREE.Scene(), k = new THREE.PerspectiveCamera(30, 1, 0.1, 50), mal = new THREE.WebGLRenderTarget(P, P, { encoding: THREE.sRGBEncoding, samples: 4 });
-  const hojd = { slime: 0.55, bla: 0.62, rosa: 1.3, svamp: 0.85, sjogras: 0.75, malm: 0.45 }[sort] || 1.05, ljus = new THREE.DirectionalLight(0xfff0cf, 1);
+  const hojd = { slime: 0.55, bla: 0.62, rosa: 1.3, svamp: 0.85, sjogras: 0.75, malm: 0.45, slem: 0.22, skuggbit: 0.4, vatten: 0.36, har: 0.32 }[sort] || 1.05, ljus = new THREE.DirectionalLight(0xfff0cf, 1);
   ljus.position.set(2, 3, 4);
-  s.background = new THREE.Color(sort === 'natt' ? 0x8f86c9 : 0xf2c48a);
+  s.background = new THREE.Color(sort === 'natt' || sort === 'skuggbit' ? 0x8f86c9 : 0xf2c48a);
   const figur = new THREE.Group();
   figur.add(...delar);
   figur.rotation.y = -0.35;
   if (sort === 'sjogras') figur.scale.setScalar(0.5);
   s.add(ljus, new THREE.HemisphereLight(0xd9dcff, 0xe08a8a, 0.75), figur);
-  k.position.set(0, hojd + 0.7, hojd > 1.2 ? 6.1 : hojd > 1 ? 5.1 : 4);
+  k.position.set(0, hojd + (mat && mat.sak ? 0.4 : 0.7), mat && mat.sak ? 2.3 : hojd > 1.2 ? 6.1 : hojd > 1 ? 5.1 : 4);
   k.lookAt(0, hojd, 0);
   ritare.setRenderTarget(mal);
   ritare.render(s, k);

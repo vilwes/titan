@@ -422,6 +422,7 @@ function krockaGrotta(p) {
     x /= k;
     z = (z + 0.6) / k - 0.6;
   }
+  if (inne) [x, z] = krockaMaskin(x, z);                      // experimentmaskinerna (experiment.js)
   [p.x, p.z] = franGrotta(x, z);
   return inne;
 }
@@ -997,6 +998,8 @@ function sortPa(f, vaning) {
 const knappNara = () => falten.find(f => f.vaxer >= 1 && Math.hypot(f.knappX - spelare.x, f.knappZ - spelare.z) < 3.5);
 let faltmeny = null;                                          // magnetfältet du ändrar just nu (menyn finns i meny.js)
 function tryckKnapp() {                                       // öppnar menyn där du bygger, uppgraderar och tar bort
+  const maskin = maskinNara();                                // maskinerna i labbet (experiment.js)
+  if (maskin) { anvandMaskin(maskin); return true; }
   const f = knappNara();
   if (!f) return false;
   oppnaFaltmeny(f);
@@ -1758,7 +1761,7 @@ let startat = false;                                  // är en sparplats igång
 let springLas = false, senasteW = -1e9;               // tryck W två gånger snabbt för att springa
 
 function prata(text, sek = 9, n) {                             // n = ordet som ska stå på {n}
-  $('prat').textContent = '🤖 \u20666-78:\u2069 ' + T(text, n);
+  $('prat').textContent = '🤖 \u2066' + T('6-78') + ':\u2069 ' + T(text, n);
   $('prat').style.opacity = 1;
   pratTimer = sek;
 }
@@ -1831,7 +1834,7 @@ function visaUppdrag() {
   if (tranar) return;
   const har = PLATSER.find(k => Math.hypot(k.x - spelare.x, k.z - spelare.z) < 42);
   const plats = iGrottan(spelare) ? 'Labbet' : Math.hypot(spelare.x, spelare.z + 4) < 42 ? 'Basen' : har ? har.namn : 'Kanjonen', hungriga = aliens.filter(a => a.lage === 'hemma' && humor(a)).length;
-  const text = `<b>${T(plats)}</b><br>${T('Aliens i magnetfälten: {n}', aliens.filter(a => a.lage === 'flyger' || a.lage === 'hemma').length)}${hungriga ? `<br><small>${T('Hungriga aliens: {n}', hungriga)}</small>` : ''}`;
+  const text = `<b>${T(plats)}</b><br>${T('Aliens i magnetfälten: {n}', aliens.filter(a => a.lage === 'flyger' || a.lage === 'hemma').length)}${hungriga ? `<br><small>${T('Hungriga aliens: {n}', hungriga)}</small>` : ''}${forskningstext()}`;
   if (text !== visaUppdrag.sist) $('uppdrag').innerHTML = visaUppdrag.sist = text;
 }
 // Nya aliens kryper upp ur marken hela tiden
@@ -2067,6 +2070,7 @@ function uppdatera(dt, tid) {
 
   ritaSikte(!aktiv && hotbar[vald].typ);
   if (!tranar) uppdateraHunger(dt);
+  uppdateraExperiment(dt, tid);
   for (const a of [...aliens]) { uppdateraAlien(a, dt, tid, a === dragen); uppdateraSkugga(a); alienLiv(a, dt, tid, a === dragen); }
   if (dragen) {
     dragen.fangst += dt * INSTALLNINGAR.sugStyrka / dragen.sort.fangtid;
@@ -2078,6 +2082,8 @@ function uppdatera(dt, tid) {
   const kn = knappNara();
   $('tips').style.display = kn ? 'block' : 'none';
   if (kn) $('tips').textContent = T('Tryck F: ') + knapptext(kn) + odlingstext(kn);
+  const maskin = maskinNara();
+  if (maskin) { $('tips').style.display = 'block'; $('tips').textContent = maskintext(maskin); }
   if (faltmeny) { $('tips').style.display = 'none'; if (Math.hypot(faltmeny.knappX - s.x, faltmeny.knappZ - s.z) > 4.5) stangFaltmeny(); }
   if (vidSangen() && !tranar) { $('tips').style.display = 'block'; $('tips').textContent = T('Tryck F: ') + T(arDag() ? 'Sov till natten' : 'Sov till morgonen'); }
   $('sikte').className = mal || svamp ? 'traff' : '';
