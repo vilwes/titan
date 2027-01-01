@@ -190,4 +190,7 @@ OVERSATTNINGAR.is = {
   "Håll in för att suga upp aliens och mat": "Haltu inni til að soga upp geimverur og mat",
   "Blob är en ljusblå slime som studsar. Teleportare är hårig och kan teleportera. Dyker är en blå groda som simmar och dyker i sjön. Nattol är en svart skugga som flyger runt på natten och knuffas. Titta på en alien eller på mat så ser du vad den heter.": "Blob er ljósblátt slím sem skoppar. Fjarflytjari er loðinn og getur fjarflutt sig. Kafari er blár froskur sem syndir og kafar í vatninu. Nóttol er svartur skuggi sem flýgur um á nóttunni og ýtir þér. Horfðu á geimveru eða mat til að sjá hvað það heitir.",
   "Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dyker äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.": "Sogaðu upp mat og skjóttu honum til geimveranna þinna. Fjarflytjari borðar sveppi, Kafari borðar vatnagras af botni vatnsins og Nóttol borðar málmgrýti sem stendur út úr veggjunum. Blob borðar ekkert. Saddar geimverur eru ekki hræddar við þig.",
+  "Labbet": "Rannsóknarstofan",
+  "Välkommen till labbet! Här forskar MR. Anton och jag på aliens.": "Velkomin í rannsóknarstofuna! Hér rannsökum við MR. Anton geimverur.",
+  "I labbet får man inte skjuta!": "Það má ekki skjóta í rannsóknarstofunni!",
 };

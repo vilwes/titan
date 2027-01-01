@@ -190,4 +190,7 @@ OVERSATTNINGAR.fi = {
   "Håll in för att suga upp aliens och mat": "Pidä pohjassa, niin imet alieneita ja ruokaa",
   "Blob är en ljusblå slime som studsar. Teleportare är hårig och kan teleportera. Dyker är en blå groda som simmar och dyker i sjön. Nattol är en svart skugga som flyger runt på natten och knuffas. Titta på en alien eller på mat så ser du vad den heter.": "Blob on vaaleansininen pomppiva lima. Teleporttaaja on karvainen ja osaa teleportata. Sukeltaja on sininen sammakko, joka ui ja sukeltaa järvessä. Yöol on musta varjo, joka lentelee yöllä ja tönii sinua. Katso alienia tai ruokaa, niin näet sen nimen.",
   "Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dyker äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.": "Ime ruokaa ja ammu se alieneillesi. Teleporttaaja syö sieniä, Sukeltaja syö järviruohoa järven pohjasta ja Yöol syö malmia, joka törröttää seinistä. Blob ei syö mitään. Kylläiset alienit eivät pelkää sinua.",
+  "Labbet": "Laboratorio",
+  "Välkommen till labbet! Här forskar MR. Anton och jag på aliens.": "Tervetuloa laboratorioon! Täällä MR. Anton ja minä tutkimme alieneita.",
+  "I labbet får man inte skjuta!": "Laboratoriossa ei saa ampua!",
 };

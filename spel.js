@@ -216,10 +216,10 @@ const bergyta = ritaYta(512, (x, y) => {
 });
 const markMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 markMat.onBeforeCompile = s => {                              // egen kod till grafikkortet: stenplattor på platt mark, berg på branter
-  Object.assign(s.uniforms, { flackT: { value: flackyta }, bergT: { value: bergyta }, stenT: { value: stenyta }, natt01 });
+  Object.assign(s.uniforms, { flackT: { value: flackyta }, bergT: { value: bergyta }, stenT: { value: stenyta }, natt01, grottgolv: { value: GROTTA.golv }, grotta: { value: new THREE.Vector4(GROTTA.x, GROTTA.z, Math.sin(GROTTA.vrid), Math.cos(GROTTA.vrid)) } });
   s.vertexShader = 'attribute vec2 ljus; varying vec2 vLjus; varying vec3 vPlats; varying vec3 vRikt;\n' + s.vertexShader
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n vPlats = position; vRikt = normal; vLjus = ljus;');
-  s.fragmentShader = 'uniform sampler2D flackT; uniform sampler2D bergT; uniform sampler2D stenT; uniform float natt01; varying vec2 vLjus; varying vec3 vPlats; varying vec3 vRikt; float gropar;\n#define BILD(T, P, S) texture2DGradEXT(T, vPlats.P * S, dx.P * S, dy.P * S)\n' + s.fragmentShader
+  s.fragmentShader = 'uniform vec4 grotta; uniform float grottgolv; uniform sampler2D flackT; uniform sampler2D bergT; uniform sampler2D stenT; uniform float natt01; varying vec2 vLjus; varying vec3 vPlats; varying vec3 vRikt; float gropar;\n#define BILD(T, P, S) texture2DGradEXT(T, vPlats.P * S, dx.P * S, dy.P * S)\n' + s.fragmentShader
     .replace('#include <color_fragment>', `
       vec3 rikt = normalize(vRikt);
       float brant = 1.0 - smoothstep(0.66, 0.84, rikt.y);
@@ -254,7 +254,9 @@ markMat.onBeforeCompile = s => {                              // egen kod till g
       if (vViewPosition.z < 55.0) bergdjup += 0.7 * (texture2DGradEXT(bergT, vPlats.zy * 0.045, dx.zy * 0.18, dy.zy * 0.18).r * sida.x + texture2DGradEXT(bergT, vPlats.xy * 0.045, dx.xy * 0.18, dy.xy * 0.18).r * sida.y);
       }
       diffuseColor.rgb = mix(sten, berg, brant);
-      gropar = mix(grov * 0.2, bergdjup, brant);`)
+      gropar = mix(grov * 0.2, bergdjup, brant);
+      vec2 g1 = vPlats.xz - grotta.xy, g2 = vec2(g1.x * grotta.w - g1.y * grotta.z, g1.x * grotta.z + g1.y * grotta.w);      // hålet in till labbet
+      if (abs(g2.x) < 2.0 && g2.y > -4.5 && g2.y < 2.6 && vPlats.y > grottgolv - 0.6 && vPlats.y < grottgolv + 4.2) discard;`)
     .replace('#include <normal_fragment_maps>', `
       vec3 gx = dFdx(-vViewPosition), gy = dFdy(-vViewPosition), r1 = cross(gy, normal), r2 = cross(normal, gx);
       float det = dot(gx, r1);
@@ -365,6 +367,7 @@ function krockaVagg(p, y, radie) {
 function golvHojd(x, z, y) {
   let g = mark(x, z);
   for (const f of falten) if (f.niva > 1 && y >= VANING_Y - 0.5 && Math.hypot(x - f.x, z - f.z) < GOLV2) g = Math.max(g, VANING_Y);
+  if (y < GROTTA.golv + 7 && iGrottan({ x, z })) return GROTTA.golv;
   return Math.max(g, skeppsgolv(x, z));
 }
 const iVagg = p => p.y < mark(p.x, p.z) && bergAvst(p.x, p.z) > 0;
@@ -376,6 +379,37 @@ function vaggEmellan(p, q) {
     if (bergAvst(x, z) > 0.3 && p.y + (q.y - p.y) * k < mark(x, z)) return true;
   }
   return false;
+}
+
+// ---------- Grottan med labbet (rummet byggs i grotta.js) ----------
+// Ingången sitter i basens bergvägg, bredvid och bakom raketen. rum = hur långt in mitten av rummet är
+const GROTTA = { x: 0.72 * 42, z: 0.694 * 42 - 4, vrid: Math.atan2(-0.72, -0.694), rum: -12.5, radie: 7, golv: 0 };
+const tillGrotta = (x, z) => { const a = x - GROTTA.x, b = z - GROTTA.z, c = Math.cos(GROTTA.vrid), s = Math.sin(GROTTA.vrid); return [a * c - b * s, a * s + b * c]; };
+const franGrotta = (a, b) => { const c = Math.cos(GROTTA.vrid), s = Math.sin(GROTTA.vrid); return [GROTTA.x + a * c + b * s, GROTTA.z - a * s + b * c]; };
+GROTTA.golv = mark(...franGrotta(0, 3.2));
+function iGrottan(p, ut = 2.6) {
+  const [x, z] = tillGrotta(p.x, p.z);
+  return (z < ut && z > -9 && Math.abs(x) < (z > 0.5 ? 1.7 : 2.4)) || Math.hypot(x, z - GROTTA.rum) < GROTTA.radie + 0.2;
+}
+// Håller dig inne i gången och rummet, och utanför klippan runt ingången. Ger true när du är i grottan
+function krockaGrotta(p) {
+  let [x, z] = tillGrotta(p.x, p.z);
+  if (Math.abs(x) > 9 || z > 5 || z < -21) return false;
+  const inne = iGrottan(p, 3.3);
+  if (inne) {
+    const r = Math.hypot(x, z - GROTTA.rum), R = 4.85;
+    if (r > R) {
+      if (z > -8.9 && Math.abs(x) < 2.4) x = begransa(x, -1.25, 1.25);
+      else { x *= R / r; z = GROTTA.rum + (z - GROTTA.rum) * R / r; }
+    } else if (r > 0 && r < 1.7) { x *= 1.7 / r; z = GROTTA.rum + (z - GROTTA.rum) * 1.7 / r; }   // bordet i mitten
+  } else {
+    const k = Math.hypot(x / 6, (z + 0.6) / 3.9);
+    if (k >= 1 || z < -0.6) return false;
+    x /= k;
+    z = (z + 0.6) / k - 0.6;
+  }
+  [p.x, p.z] = franGrotta(x, z);
+  return inne;
 }
 
 // ---------- Energidörrarna ----------
@@ -558,7 +592,7 @@ function stro(antal, delar, plats, storlek) {
   const nat = delar.map(([geo, mat]) => new THREE.InstancedMesh(geo, mat, antal)), d = new THREE.Object3D(), platser = [];
   for (let i = 0; i < antal; i++) {
     let x, z, forsok = 0;
-    do { [x, z] = plats(i); } while (++forsok < 60 && (Math.hypot(x, z + 4) < 38 || mark(x, z) < SJO_Y + 0.5 || Math.hypot(x, z) > VARLD || krockaVagg({ x, z }, -99, 1.5)));
+    do { [x, z] = plats(i); } while (++forsok < 60 && (Math.hypot(x, z + 4) < 38 || Math.hypot(x - GROTTA.x, z - GROTTA.z) < 9 || mark(x, z) < SJO_Y + 0.5 || Math.hypot(x, z) > VARLD || krockaVagg({ x, z }, -99, 1.5)));
     d.position.set(x, mark(x, z) - 0.1, z);
     d.rotation.set(slump(-0.15, 0.15), slump(0, 6), slump(-0.15, 0.15));
     d.scale.setScalar(slump(...storlek));
@@ -1240,7 +1274,7 @@ function skapaAlien(sortnamn, x, z) {
 }
 function alienLiv(a, dt, tid, dragen) {                        // ögon, mun och fötter (liv.js)
   if (!a.g.visible) return;
-  const p = a.g.position, radd = a.lage === 'skjuten' || (a.lage === 'fri' && !a.lugn && a.matt <= 0 && !a.sort.nattdjur && Math.hypot(p.x - spelare.x, p.z - spelare.z) < 11);
+  const p = a.g.position, radd = a.lage === 'skjuten' || (a.lage === 'fri' && a.radd) || (a.lage === 'fri' && !a.lugn && a.matt <= 0 && !a.sort.nattdjur && Math.hypot(p.x - spelare.x, p.z - spelare.z) < 11);
   uppdateraLiv(a.liv, a.sort, a.g, dt, tid, { dragen: dragen || a.lage === 'sugs', glad: a.glad > 0 || a.ater, radd, pratar: a.sort.nattdjur && a.paus > 0, simmar: a.dyk > 0 || (a.lage === 'fri' && a.iVatten && a.hojd <= 0) });
 }
 function taBortAlien(a) {
@@ -1269,6 +1303,7 @@ function bleknar(a, dt, dragen) {
   taBortAlien(a);
   return true;
 }
+const BASGRANS = 48;                                          // så nära mitten av basen vågar de gå
 // Vilda aliens går bort från basen, ut genom närmaste gång. Ger true om den är för nära
 function vagFranBasen(a) {
   const p = a.g.position, ut = Math.hypot(p.x, p.z + 4);
@@ -1320,8 +1355,10 @@ function uppdateraAlien(a, dt, tid, dragen) {
   a.paus -= dt;
   a.glad = Math.max(0, a.glad - dt);
   a.matt = Math.max(0, a.matt - dt);
-  const mat = matFor(a);
-  if (mat) {                                                  // mat! Den är viktigare än allt annat
+  a.radd = !tranar && !dragen && vagFranBasen(a);             // alla vilda aliens är rädda för basen, också Nattol
+  const mat = a.radd ? null : matFor(a);
+  if (a.radd) fart = s.fart * 1.15;                           // springer därifrån, även om det finns mat
+  else if (mat) {                                             // mat! Den är viktigare än nästan allt annat
     a.riktning = Math.atan2(mat.g.position.x - p.x, mat.g.position.z - p.z);
     fart = s.fart * 0.8;
   } else if (s.nattdjur && avst < 50 && a.matt <= 0) {                         // smyger fram och knuffas
@@ -1337,8 +1374,6 @@ function uppdateraAlien(a, dt, tid, dragen) {
       ljud(700, 0.3, 'sawtooth', 150);
       prata('Hallå! Den knuffade dig!', 2.5);
     }
-  } else if (!s.nattdjur && !tranar && vagFranBasen(a)) {     // ingen vild alien vill vara nära basen
-    fart = s.fart * 0.9;
   } else if (avst < 16 && !a.lugn && a.matt <= 0) {                       // flyr från dig
     a.riktning = Math.atan2(dx, dz) + Math.sin(tid * 2 + a.fas) * 0.7;
     fart = s.fart;
@@ -1383,6 +1418,12 @@ function uppdateraAlien(a, dt, tid, dragen) {
   const ut = Math.hypot(p.x, p.z);
   if (ut > VARLD - 10) { p.x *= (VARLD - 10) / ut; p.z *= (VARLD - 10) / ut; }
   if (tranar) hallInne(p, PORTRADIE - 2);
+  else {                                                      // den som är utanför basen vågar aldrig gå in
+    const d = Math.hypot(p.x, p.z + 4);
+    if (d > BASGRANS + 1) a.ute = true;
+    else if (dragen) a.ute = false;                           // men du kan suga in den
+    else if (a.ute && d < BASGRANS) { p.x *= BASGRANS / d; p.z = (p.z + 4) * BASGRANS / d - 4; }
+  }
   {                                                           // och inte in i rymdskeppet
     const rx = p.x - SKEPP.x, rz = p.z - SKEPP.z, r = Math.hypot(rx, rz) || 1;
     if (r < 8) { p.x = SKEPP.x + rx / r * 8; p.z = SKEPP.z + rz / r * 8; }
@@ -1411,7 +1452,7 @@ function uppdateraAlien(a, dt, tid, dragen) {
   }
   a.g.rotation.x = s.nattdjur && !dragen ? 0.3 + (a.paus > 0 ? 0.35 : 0) : lut;
   if (lut) p.y += 0.6 * (1 - Math.cos(lut)) * (a.dyk > 0 ? 0 : 1);   // snurrar runt magen, inte fötterna
-  a.g.rotation.z = dragen ? Math.sin(tid * 30) * 0.18 : s.gar ? Math.sin(a.liv.gang.x) * 0.07 * a.liv.gang.y : 0;   // vaggar när den går
+  a.g.rotation.z = dragen ? Math.sin(tid * 30) * 0.18 : (s.gar ? Math.sin(a.liv.gang.x) * 0.07 * a.liv.gang.y : 0) + (a.radd && Math.hypot(p.x, p.z + 4) < 62 ? 0.09 * Math.sin(tid * 38) : 0);   // vaggar när den går och darrar när den är rädd
   if (s.slime) tryckIhop(a, s.storlek, dragen ? 1.1 + Math.sin(tid * 25) * 0.15 : 0.65 + Math.min(a.hojd, 1) * 0.35 + Math.abs(a.vy) * 0.05);
 }
 
@@ -1720,6 +1761,7 @@ const munstyckeOppning = () => munstycke.localToWorld(new THREE.Vector3(0, 0, -0
 
 // Högerklick: skjut iväg en alien
 function anvand() {
+  if (iGrottan(spelare)) { blasPa = false; return prata('I labbet får man inte skjuta!', 3); }
   const typ = hotbar[vald].typ;
   blasTimer = 0.18;
   if (!typ) { blasPa = false; return; }
@@ -1744,7 +1786,7 @@ function anvand() {
 function visaUppdrag() {
   if (tranar) return;
   const har = PLATSER.find(k => Math.hypot(k.x - spelare.x, k.z - spelare.z) < 42);
-  const plats = Math.hypot(spelare.x, spelare.z + 4) < 42 ? 'Basen' : har ? har.namn : 'Kanjonen';
+  const plats = iGrottan(spelare) ? 'Labbet' : Math.hypot(spelare.x, spelare.z + 4) < 42 ? 'Basen' : har ? har.namn : 'Kanjonen';
   const text = `<b>${T(plats)}</b><br>${T('Aliens i magnetfälten: {n}', aliens.filter(a => a.lage === 'flyger' || a.lage === 'hemma').length)}`;
   if (text !== visaUppdrag.sist) $('uppdrag').innerHTML = visaUppdrag.sist = text;
 }
@@ -1900,12 +1942,12 @@ function flyttaSpelare(dt) {
   const d = Math.hypot(s.x, s.z) || 1;
   if (d > VARLD) { s.x *= VARLD / d; s.z *= VARLD / d; }
   if (knappar.Space && s.paMarken) { s.vy = I.hoppkraft; s.paMarken = false; if (tran.steg === 2) tran.hopp++; ljud(200, 0.2, 'sine', 400); }
-  if (tranar && hallInne(s, PORTRADIE - 1.5) && bergAvst(s.x * 1.15, (s.z + 4) * 1.15 - 4) < -2 && !(pratTimer < 4)) {   // en låst energidörr
+  if (tranar && !iGrottan(s, 3.3) && hallInne(s, PORTRADIE - 1.5) && bergAvst(s.x * 1.15, (s.z + 4) * 1.15 - 4) < -2 && !(pratTimer < 4)) {   // en låst energidörr
     prata('Energidörrarna är låsta! Gör klart träningen så öppnas de.', 3.5);
     ljud(160, 0.3, 'square', 90);
   }
   if (s.y < mark(s.x, s.z) + 1.6) krockaIsblock(s);
-  krockaVagg(s, s.y, 1.2);
+  if (!krockaGrotta(s)) krockaVagg(s, s.y, 1.2);
   krockaSkepp(s);
   for (const f of falten) if (f.niva > 1 && s.y < VANING_Y - 0.1 && Math.hypot(s.x - f.x - 5.2, s.z - f.z) < 1.3) { s.vy = 7; s.paMarken = false; }   // ljushissen
   const golv = Math.max(golvHojd(s.x, s.z, s.y), SJO_Y - 1.3);         // i djupt vatten flyter du med huvudet ovanför ytan
@@ -1913,6 +1955,7 @@ function flyttaSpelare(dt) {
   s.y += s.vy * dt;
   if (s.y <= golv || (s.paMarken && s.y - golv < 0.8)) { s.y = golv; s.vy = 0; s.paMarken = true; }
   else s.paMarken = false;
+  if (s.y > GROTTA.golv + 1.3 && iGrottan(s)) { s.y = GROTTA.golv + 1.3; s.vy = Math.min(0, s.vy); }   // taket i grottan
   return fram || sida;
 }
 
@@ -2047,6 +2090,7 @@ function loop(nu) {
   damm.rotation.y = tid * 0.03;
   uppdateraFalt(dt, tid);
   uppdateraPortar(dt);
+  if (typeof uppdateraLabb === 'function') uppdateraLabb(tid);      // finns först när grotta.js har laddats
   uppdateraOmgivning(dt, tid);
   ritare.render(scen, kamera);
   requestAnimationFrame(loop);

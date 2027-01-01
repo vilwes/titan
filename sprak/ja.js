@@ -190,4 +190,7 @@ OVERSATTNINGAR.ja = {
   "Håll in för att suga upp aliens och mat": "長押しでエイリアンと食べ物を吸い込む",
   "Blob är en ljusblå slime som studsar. Teleportare är hårig och kan teleportera. Dyker är en blå groda som simmar och dyker i sjön. Nattol är en svart skugga som flyger runt på natten och knuffas. Titta på en alien eller på mat så ser du vad den heter.": "ブロブは跳ねる水色のスライム。テレポーターは毛むくじゃらでテレポートできる。ダイバーは湖で泳いだりもぐったりする青いカエル。ヨルオルは夜に飛び回って押してくる黒い影。エイリアンや食べ物を見ると名前がわかるよ。",
   "Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dyker äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.": "食べ物を吸い込んで、エイリアンに撃とう。テレポーターはキノコ、ダイバーは湖の底の水草、ヨルオルは壁から突き出た鉱石を食べる。ブロブは何も食べない。おなかいっぱいのエイリアンはきみをこわがらない。",
+  "Labbet": "ラボ",
+  "Välkommen till labbet! Här forskar MR. Anton och jag på aliens.": "ラボへようこそ!ここでMR. Antonとぼくがエイリアンを研究しているよ。",
+  "I labbet får man inte skjuta!": "ラボの中では撃っちゃだめ!",
 };

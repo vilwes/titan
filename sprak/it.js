@@ -190,4 +190,7 @@ OVERSATTNINGAR.it = {
   "Håll in för att suga upp aliens och mat": "Tieni premuto per aspirare alieni e cibo",
   "Blob är en ljusblå slime som studsar. Teleportare är hårig och kan teleportera. Dyker är en blå groda som simmar och dyker i sjön. Nattol är en svart skugga som flyger runt på natten och knuffas. Titta på en alien eller på mat så ser du vad den heter.": "Blob è uno slime azzurro che rimbalza. Teletrasportatore è peloso e può teletrasportarsi. Tuffatore è una rana blu che nuota e si tuffa nel lago. Notteol è un'ombra nera che vola di notte e ti spinge. Guarda un alieno o del cibo per vedere il suo nome.",
   "Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dyker äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.": "Aspira il cibo e sparalo ai tuoi alieni. Teletrasportatore mangia funghi, Tuffatore mangia l'erba del fondo del lago e Notteol mangia il minerale che sporge dalle pareti. Blob non mangia niente. Gli alieni sazi non hanno paura di te.",
+  "Labbet": "Il laboratorio",
+  "Välkommen till labbet! Här forskar MR. Anton och jag på aliens.": "Benvenuto nel laboratorio! Qui MR. Anton e io studiamo gli alieni.",
+  "I labbet får man inte skjuta!": "Nel laboratorio non si spara!",
 };

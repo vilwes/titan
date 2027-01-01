@@ -190,4 +190,7 @@ OVERSATTNINGAR.zh = {
   "Håll in för att suga upp aliens och mat": "按住可以吸起外星人和食物",
   "Blob är en ljusblå slime som studsar. Teleportare är hårig och kan teleportera. Dyker är en blå groda som simmar och dyker i sjön. Nattol är en svart skugga som flyger runt på natten och knuffas. Titta på en alien eller på mat så ser du vad den heter.": "布洛布是会弹跳的浅蓝色史莱姆。传送者毛茸茸的,会瞬间移动。潜水员是在湖里游泳和潜水的蓝色青蛙。夜奥尔是夜里飞来飞去、会推你的黑影。看着外星人或食物就能看到它的名字。",
   "Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dyker äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.": "吸起食物,射给你的外星人。传送者吃蘑菇,潜水员吃湖底的水草,夜奥尔吃从岩壁上突出来的矿石。布洛布什么都不吃。吃饱的外星人不怕你。",
+  "Labbet": "实验室",
+  "Välkommen till labbet! Här forskar MR. Anton och jag på aliens.": "欢迎来到实验室!MR. Anton 和我在这里研究外星人。",
+  "I labbet får man inte skjuta!": "实验室里不能射击!",
 };

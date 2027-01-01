@@ -190,4 +190,7 @@ OVERSATTNINGAR.ar = {
   "Håll in för att suga upp aliens och mat": "اضغط باستمرار لشفط الكائنات الفضائية والطعام",
   "Blob är en ljusblå slime som studsar. Teleportare är hårig och kan teleportera. Dyker är en blå groda som simmar och dyker i sjön. Nattol är en svart skugga som flyger runt på natten och knuffas. Titta på en alien eller på mat så ser du vad den heter.": "بلوب كائن هلامي أزرق فاتح يقفز. المنتقل كثيف الشعر ويستطيع الانتقال الآني. الغواص ضفدع أزرق يسبح ويغوص في البحيرة. ليلول ظل أسود يطير ليلًا ويدفعك. انظر إلى كائن فضائي أو إلى طعام لترى اسمه.",
   "Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dyker äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.": "اشفط الطعام وأطلقه نحو كائناتك الفضائية. المنتقل يأكل الفطر، والغواص يأكل العشب من قاع البحيرة، وليلول يأكل الخام البارز من الجدران. بلوب لا يأكل شيئًا. الكائنات الشبعانة لا تخاف منك.",
+  "Labbet": "المختبر",
+  "Välkommen till labbet! Här forskar MR. Anton och jag på aliens.": "مرحبًا بك في المختبر! هنا ندرس أنا وMR. Anton الكائنات الفضائية.",
+  "I labbet får man inte skjuta!": "ممنوع إطلاق النار في المختبر!",
 };

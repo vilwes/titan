@@ -190,4 +190,7 @@ OVERSATTNINGAR.no = {
   "Håll in för att suga upp aliens och mat": "Hold inne for å suge opp aliens og mat",
   "Blob är en ljusblå slime som studsar. Teleportare är hårig och kan teleportera. Dyker är en blå groda som simmar och dyker i sjön. Nattol är en svart skugga som flyger runt på natten och knuffas. Titta på en alien eller på mat så ser du vad den heter.": "Blob er et lyseblått slim som spretter. Teleportør er hårete og kan teleportere. Dykker er en blå frosk som svømmer og dykker i sjøen. Nattol er en svart skygge som flyr rundt om natten og dytter deg. Se på en alien eller på mat for å se hva den heter.",
   "Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dyker äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.": "Sug opp mat og skyt den til aliensene dine. Teleportør spiser sopp, Dykker spiser sjøgress fra bunnen av sjøen og Nattol spiser malm som stikker ut fra veggene. Blob spiser ingenting. Mette aliens er ikke redde for deg.",
+  "Labbet": "Laben",
+  "Välkommen till labbet! Här forskar MR. Anton och jag på aliens.": "Velkommen til laben! Her forsker MR. Anton og jeg på aliens.",
+  "I labbet får man inte skjuta!": "Det er ikke lov å skyte i laben!",
 };
