@@ -9,7 +9,8 @@ function visaSkarm(namn) {
   document.querySelectorAll('.skarm').forEach(s => s.classList.toggle('visa', s.id === 'skarm-' + namn));
   $('meny').style.display = 'flex';
   $('meny').scrollTop = 0;
-  if (namn === 'hem') ritaSenast();
+  $('meny').classList.toggle('hem', namn === 'hem');
+  if (namn === 'hem') { ritaSenast(); visaBakgrund(); }
   if (namn === 'spara') ritaPlatser();
   if (namn === 'hjalp') ritaHjalp();
   visaSkarm.nu = namn;
@@ -26,8 +27,8 @@ function spara() {
     datum: Date.now(), tranar, klocka, sagtSvamp,
     spelare: { x: spelare.x, z: spelare.z, yaw: spelare.yaw },
     hotbar: hotbar.map(r => [r.typ, r.antal]), vald,
-    falten: falten.map(f => f.niva),
-    aliens: aliens.filter(a => a.lage === 'hemma' || a.lage === 'flyger').map(a => [a.sortnamn, falten.indexOf(a.falt), a.vaning]),
+    bok: hittade, falten: falten.map(f => f.niva), morka: falten.map(f => f.mork),
+    aliens: aliens.filter(a => a.lage === 'hemma' || a.lage === 'flyger').map(a => [a.sortnamn, falten.indexOf(a.falt), a.vaning, Math.round(a.ljus)]),
   }));
 }
 // Bygger upp världen från en sparning. null = nytt spel
@@ -35,7 +36,7 @@ function aterstall(d) {
   if (!d || d.tranar) d = null;                       // träningen börjar alltid från början
   for (const a of [...aliens]) taBortAlien(a);
   for (const m of [...losMat]) taBortMat(m);
-  falten.forEach((f, i) => { sattNiva(f, d ? d.falten[i] || 0 : i === 0 ? 1 : 0); f.vaxer = 1; });
+  falten.forEach((f, i) => { sattNiva(f, d ? d.falten[i] || 0 : i === 0 ? 1 : 0); f.vaxer = 1; sattMorkt(f, !!(d && d.morka && d.morka[i])); });
   hotbar.forEach((r, i) => { const [typ, antal] = d && d.hotbar[i] || [null, 0]; r.typ = typ; r.antal = antal; });
   vald = d ? d.vald : 0;
   klocka = d ? d.klocka : 0;
@@ -49,10 +50,11 @@ function aterstall(d) {
   if (d) {
     const ny = (sort, lage) => { const a = skapaAlien(sort, 0, 0); a.lage = lage; return a; };
     for (const r of hotbar) if (r.typ && r.typ !== 'svamp') for (let i = 0; i < r.antal; i++) ny(r.typ, 'hotbar').g.visible = false;
-    for (const [sort, f, v] of d.aliens) {
+    for (const [sort, f, v, ljus] of d.aliens) {
       const a = ny(sort, 'hemma');
       a.falt = falten[f];
       a.vaning = v;
+      a.ljus = ljus || 0;
       a.riktning = slump(0, VARV);
       a.g.position.set(a.falt.x + slump(-3, 3), v * VANING_Y, a.falt.z + slump(-3, 3));
       a.g.scale.setScalar(a.sort.storlek * 0.7);
@@ -63,15 +65,17 @@ function aterstall(d) {
   tranar = !d;
   visaUppdrag.sist = null;
   ritaHotbar();
+  aterstallBok(d);
   startat = true;
   if (d) { visaUppdrag(); prata('Välkommen tillbaka!', 4); } else nastaTraning();
 }
 function spelaPlats(nr) {
+  const d = lasPlats(nr);
   plats = nr;
-  aterstall(lasPlats(nr));
+  aterstall(d);
   minne.skriv('senast', nr);
   spara();
-  starta();
+  if (d) starta(); else visaFilm();                   // nya världar börjar med filmen
 }
 function spela() {                                    // nytt spel på första tomma platsen
   for (let i = 0; i < ANTAL_PLATSER; i++) if (!lasPlats(i)) return spelaPlats(i);
@@ -99,6 +103,75 @@ function ritaSenast() {
   knapp.innerHTML = '';
   [['small', T('Senast spelad')], ['strong', T('Fortsätt')], ['span', plats + ' · ' + resten.slice(0, -1).join(' · ')]].forEach(([sort, text]) => { const r = document.createElement(sort); r.textContent = text; knapp.append(r); });
   knapp.onclick = () => spelaPlats(+nr);
+}
+
+// Basen från ditt senaste spel syns bakom startskärmen, med dina magnetfält och aliens
+function visaBakgrund() {
+  const nr = minne.las('senast');
+  aterstall(nr === null ? null : lasPlats(+nr));
+  startat = false;                                    // bara att titta på, inget spel är igång
+}
+
+// ---------- Menyn vid en plats: bygg, uppgradera eller ta bort ----------
+// Små bilder som ritas med kod. bort = ett rött kryss över bilden
+function faltbild(sort, bort) {
+  const hog = sort === 'vaning', natt = sort === 'natt', topp = hog ? 8 : 20;
+  const kupol = `M12 62 C12 ${topp} 84 ${topp} 84 62 Z`, stjarnor = [[34, 44], [46, 36], [60, 42], [52, 51], [28, 54], [70, 54]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#fff3a8"/>`).join('');
+  const alien = (x, y, farg) => `<path d="M${x - 8} ${y} a8 9 0 0 1 16 0 z" fill="${farg}"/><circle cx="${x - 3}" cy="${y - 4}" r="1.5" fill="#fff"/><circle cx="${x + 3}" cy="${y - 4}" r="1.5" fill="#fff"/>`;
+  return `<svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" rx="8" fill="#e9a765"/><path d="M0 58 H96 V64 a8 8 0 0 1 -8 8 H8 a8 8 0 0 1 -8 -8 Z" fill="#8a6554"/>
+    <path d="${kupol}" fill="${natt ? '#160c34' : '#7ff5e6'}" fill-opacity="${natt ? 0.95 : 0.4}" stroke="#7ff5e6" stroke-width="3"/>${natt ? stjarnor : `<path d="M48 ${hog ? 22 : 31} V62 M30 62 Q32 ${hog ? 30 : 38} 48 ${hog ? 22 : 31} Q64 ${hog ? 30 : 38} 66 62" fill="none" stroke="#7ff5e6" stroke-width="1.5"/>`}
+    ${hog ? '<path d="M19 42 H77" stroke="#5fd8ff" stroke-width="4"/>' + alien(40, 40, '#ff4fa8') + alien(56, 61, '#2f6bff') : natt ? alien(48, 62, '#4b3a86') : alien(48, 61, '#2f6bff')}
+    ${bort ? '<path d="M24 14 L72 62 M72 14 L24 62" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M24 14 L72 62 M72 14 L24 62" stroke="#e0321c" stroke-width="7" stroke-linecap="round"/>' : ''}</svg>`;
+}
+function oppnaFaltmeny(f) {
+  faltmeny = f;
+  sugPa = blasPa = springLas = false;
+  for (const k in knappar) knappar[k] = false;
+  const ruta = $('faltmeny');
+  ruta.innerHTML = '';
+  const rubrik = document.createElement('h2');
+  rubrik.textContent = T(f.niva ? 'Ändra magnetfältet' : 'Vad vill du bygga?');
+  ruta.append(rubrik);
+  const val = (text, info, bild, gor, klass = '', fraga = false) => {
+    const b = document.createElement('button'), nr = ruta.querySelectorAll('button').length + 1, ord = document.createElement('span'), titel = document.createElement('strong'), rad = document.createElement('small');
+    const visa = t => { titel.textContent = `${nr}. ${T(t)}`; };
+    visa(text);
+    rad.textContent = info && T(info);
+    ord.append(titel, rad);
+    if (bild) b.innerHTML = faltbild(bild, klass === 'bort');
+    b.append(ord);
+    b.className = klass;
+    b.onclick = () => {
+      if (fraga && !b.saker) { b.saker = true; return visa('Säker?'); }   // hela platsen måste man trycka två gånger på
+      stangFaltmeny();
+      if (gor) gor();
+    };
+    ruta.append(b);
+  };
+  const HAR = 'Du har den här. Klicka för att ta bort den';
+  if (f.niva === 0) val('Bygg magnetfält', 'Ett hem för en sorts aliens', 'falt', () => byggUt(f));
+  else {
+    if (f.niva === 1) val('Bygg övervåning', 'Plats för en sort till', 'vaning', () => byggUt(f));
+    else val('Ta bort övervåningen', HAR, 'vaning', () => rivNer(f, 1), 'bort');
+    if (f.mork) val('Ta bort nattäcket', HAR, 'natt', () => bytMorkt(f), 'bort');
+    else val('Lägg på nattäcke', 'Mörkt inuti, så att Nattol kan bo här', 'natt', () => bytMorkt(f));
+    if (!tranar) val('Ta bort magnetfältet', 'Dina aliens hamnar i hotbaren', 'falt', () => rivNer(f, 0), 'bort', true);
+  }
+  val('Stäng', '', '', null, 'andra');
+  ruta.style.display = 'grid';
+  if (document.pointerLockElement) document.exitPointerLock();   // så att du kan klicka med musen
+}
+function stangFaltmeny(vidare = true) {                       // vidare = fortsätt spela direkt
+  faltmeny = null;
+  $('faltmeny').style.display = 'none';
+  if (document.activeElement) document.activeElement.blur();
+  if (vidare) las();
+}
+function tangentFaltmeny(e) {                                 // siffrorna väljer, F och Esc stänger
+  if (e.repeat) return;
+  if (e.code === 'KeyF' || e.code === 'Escape') return stangFaltmeny();
+  const nr = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), b = nr && $('faltmeny').querySelectorAll('button')[nr[1] - 1];
+  if (b) b.click();
 }
 
 // ---------- Sparplatserna ----------
@@ -143,16 +216,19 @@ function ritaPlatser() {
 const KNAPPHJALP = [
   [['W', 'A', 'S', 'D'], 'Gå'], [['Mus'], 'Titta runt och sikta'], [['Mellanslag'], 'Hoppa'], [['Shift'], 'Spring (eller tryck W två gånger snabbt)'],
   [['Vänsterklick'], 'Håll in för att suga upp aliens och svampar'], [['Högerklick', 'E'], 'Skjut iväg det du har valt'],
-  [['1–5', 'Mushjul'], 'Välj ruta i hotbaren'], [['F'], 'Tryck på byggknappar och sov i sängen'], [['Esc'], 'Pausa'],
+  [['1–5', 'Mushjul'], 'Välj ruta i hotbaren'], [['F'], 'Tryck på byggknappar och sov i sängen'], [['B'], 'Öppna alienboken'], [['Esc'], 'Pausa'],
 ];
 const REGLER = [
-  ['Aliens', 'Blob är en ljusblå slime som studsar. Teleportare försvinner och dyker upp en bit bort. Dyker är en blå groda som gömmer sig i sanden i 5 sekunder. Nattol kommer bara på natten. Titta på en alien eller på mat så ser du vad den heter.'],
+  ['Aliens', 'Blob är en ljusblå slime som studsar. Teleportare försvinner och dyker upp en bit bort. Dyker är en blå groda som gömmer sig under marken i 5 sekunder. Nattol är en svart skugga som flyger runt på natten och knuffas. Titta på en alien eller på mat så ser du vad den heter.'],
+  ['Alienboken', 'När du hittar en ny sorts alien får du en ny sida i boken. Tryck B för att läsa hur den är, vad den äter och gillar och var den finns.'],
   ['Dammsugaren', 'Du har en dammsugare på ryggen. Sikta på en alien och håll in vänsterklick tills mätaren är full. Du kan suga hur länge du vill, men inte genom berg.'],
   ['Hotbaren', 'Du har 5 rutor. Varje ruta rymmer 30 av samma sak.'],
   ['Skjuta', 'Prickarna visar vart skottet hamnar. Grönt betyder träff i ett magnetfält, rött att en annan sort redan bor där och vitt att det landar på marken.'],
   ['Magnetfält', 'Här bor dina aliens. Bara en sort får plats i varje. Gå till en tom plats vid basen och tryck F för att bygga ett nytt.'],
   ['Övervåning', 'Tryck F vid ett färdigt magnetfält för att bygga en övervåning till en sort till. Ställ dig i ljushissen för att åka upp.'],
-  ['Mat', 'Sug upp svampar och skjut dem till dina aliens. Alla äter svamp, men det är rosa aliens favoritmat. Mätta aliens är inte rädda för dig.'],
+  ['Ändra magnetfältet', 'Tryck F vid ett färdigt magnetfält så öppnas en meny. Där kan du bygga en övervåning, lägga på ett nattäcke eller ta bort saker. Aliens som bodde där hamnar i hotbaren.'],
+  ['Mörkt magnetfält', 'Nattol försvinner efter 1 minut i ljus. Tryck F vid ett färdigt magnetfält och lägg på ett nattäcke, så blir det mörkt och den stannar kvar.'],
+  ['Mat', 'Sug upp svampar och skjut dem till dina rosa aliens, Teleportare. De är de enda som äter svamp. Mätta Teleportare är inte rädda för dig.'],
   ['Dag och natt', 'Dagen och natten är 10 minuter var. På natten kommer nattaliens som knuffas, men de håller sig borta från lampor och från basen.'],
   ['Rymdskeppet', 'Gå in i rymdskeppet och tryck F vid sängen för att sova till natten eller morgonen.'],
   ['Spara', 'Spelet sparar sig självt. Du har 20 sparplatser i huvudmenyn.'],
@@ -169,12 +245,13 @@ function bytSprak(nytt) {
   minne.skriv('sprak', nytt);
   document.documentElement.lang = nytt;
   const hall = HOGERSPRAK.includes(nytt) ? 'rtl' : 'ltr';
-  for (const id of ['meny', 'uppdrag', 'prat', 'tips', 'klocka']) $(id).dir = hall;
+  for (const id of ['meny', 'uppdrag', 'prat', 'tips', 'klocka', 'film', 'faltmeny', 'bok']) $(id).dir = hall;
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
   ritaSenast();
   falten.forEach(ritaSkylt);
+  visaBokknapp();
   visaUppdrag.sist = null;
-  pratTimer = Math.min(pratTimer, 0.01);              // Bip säger det igen på rätt språk
+  pratTimer = Math.min(pratTimer, 0.01);              // 6-78 säger det igen på rätt språk
   $('spraklista').innerHTML = '';
   for (const [kod, namn] of Object.entries(SPRAKLISTA)) {
     const b = document.createElement('button');

@@ -8,11 +8,11 @@
   * { box-sizing: border-box; }
   body { margin: 0; overflow: hidden; background: #1c0d06; color: #fff3df; font-family: "Trebuchet MS", sans-serif; }
   canvas { display: block; }
-  #hud { position: fixed; inset: 0; pointer-events: none; display: none; text-shadow: 0 2px 4px #0009; }
+  #hud { position: fixed; inset: 0; pointer-events: none; display: none; text-shadow: 0 1px 2px #000c, 0 0 8px #0008; }
   #uppdrag { position: absolute; top: 18px; left: 22px; font-size: 20px; line-height: 1.4; }
-  #uppdrag b { color: #7ff5e6; }
+  #uppdrag b { color: #ffe27a; }
   #kompass { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; font-size: 17px; }
-  #pil { font-size: 38px; line-height: 1; color: #7ff5e6; }
+  #pil { font-size: 38px; line-height: 1; color: #ffe27a; }
   #sikte { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; border: 2px solid #fff9; border-radius: 50%; }
   #sikte.traff { border-color: #7ff5e6; box-shadow: 0 0 14px #7ff5e6; }
   .matare { position: absolute; left: 50%; transform: translateX(-50%); height: 14px; background: #0008; border-radius: 7px; overflow: hidden; }
@@ -30,6 +30,8 @@
   .alien.slime { width: 42px; height: 34px; border-radius: 50% 50% 28% 28%; }
   .alien.groda { position: relative; width: 46px; height: 28px; margin-top: 10px; gap: 8px; align-items: flex-start; border-radius: 50% 50% 42% 42%; }
   .alien.groda u { margin-top: -8px; width: 11px; height: 11px; }
+  .alien.skugga { height: 44px; border-radius: 50% 50% 46% 54% / 40% 40% 60% 60%; box-shadow: 0 0 9px 2px #a68cff; gap: 4px; }
+  .alien.skugga u { width: 7px; height: 5px; border: 0; background: #fff3a8; }
   .svamp { position: relative; width: 12px; height: 24px; margin-top: 14px; background: #ffe6c8; border-radius: 3px; }
   .svamp::before { content: ''; position: absolute; left: -14px; top: -14px; width: 40px; height: 20px; background: #2fd0c0; border-radius: 20px 20px 6px 6px; }
   #namn { position: absolute; transform: translate(-50%, -100%); display: none; padding: 3px 14px; background: #10302ccc; border-radius: 9px; font-size: 20px; font-weight: bold; white-space: nowrap; }
@@ -40,6 +42,54 @@
   #somn { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
   #tips { position: absolute; top: calc(50% + 62px); left: 50%; transform: translateX(-50%); display: none; padding: 8px 18px; background: #10302cdd; border: 2px solid #7ff5e6; border-radius: 10px; font-size: 20px; white-space: nowrap; }
   #meny { position: fixed; inset: 0; display: flex; overflow-y: auto; text-align: center; padding: 24px; background: #1c0d06a8; }
+  #meny.hem { background: radial-gradient(ellipse 420px 75% at 50% 50%, #1c0d06b8, #1c0d0620); }
+  #meny.hem .under, #meny.hem .version { text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+  #bokknapp { position: absolute; top: 50px; right: 22px; display: flex; align-items: center; gap: 9px; padding: 6px 13px; pointer-events: auto; cursor: pointer; background: #7a3a1c; color: #fff3df; border: 3px solid #ffb13d; border-radius: 11px; font: bold 17px "Trebuchet MS", sans-serif; white-space: nowrap; }
+  #bokknapp:hover { background: #ffb13d; color: #3a2212; }
+  #nysida { position: absolute; bottom: 110px; right: 22px; max-width: 320px; padding: 10px 18px; background: #fff3df; color: #3a2212; border: 3px solid #ffb13d; border-radius: 12px; font-size: 19px; font-weight: bold; text-shadow: none; opacity: 0; transform: translateX(40px); transition: opacity .4s, transform .4s; }
+  #nysida.visa { opacity: 1; transform: none; }
+  #bok { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: 8px; overflow-y: auto; background: #1c0d06b8; }
+  #bok h1 { margin: 0; font-size: 32px; color: #ffb13d; }
+  #bokflikar { display: flex; gap: 10px; margin-bottom: -14px; }
+  #bok #bokflikar button { padding: 9px 38px 15px; border: 0; border-radius: 14px 14px 0 0; background: #4a2412; color: #e0c39c; }
+  #bok #bokflikar button[aria-pressed=true] { background: #7a3a1c; color: #fff; }
+  #bok #bokflikar button:hover { background: #ffb13d; color: #3a2212; }
+  #boksidor { position: relative; display: flex; width: min(900px, 96vw); min-height: min(430px, 66vh); padding: 10px; background: #7a3a1c; border-radius: 16px; box-shadow: 0 14px 40px #000a; }
+  #boksidor section { flex: 1 1 0; min-width: 0; padding: 18px 26px; background: #fff3df; color: #3a2212; }
+  #bokvanster { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-start-start-radius: 9px; border-end-start-radius: 9px; box-shadow: inset 0 0 26px #b98a5a66; border-inline-end: 2px solid #c9a06f; }
+  #bokhoger { border-start-end-radius: 9px; border-end-end-radius: 9px; box-shadow: inset 0 0 26px #b98a5a66; }
+  #bokvanster img, #bokvanster .okand { width: min(250px, 80%, 36vh); aspect-ratio: 1; border: 7px solid #fff; border-radius: 6px; box-shadow: 0 4px 12px #0005; transform: rotate(-2deg); }
+  #bokvanster .okand { display: flex; align-items: center; justify-content: center; background: #cbb08c; color: #fff3df; font-size: 130px; font-weight: bold; }
+  #bokvanster h2 { margin: 6px 0 0; font-size: 32px; }
+  #bokvanster small { font-size: 15px; }
+  #bokhoger h3 { margin: 0 0 1px; font-size: 18px; color: #a8431a; }
+  #bokhoger p { margin: 0 0 9px; font-size: 17px; line-height: 1.35; }
+  #bok nav { display: flex; gap: 12px; }
+  #bok button { font: bold 20px "Trebuchet MS", sans-serif; padding: 9px 24px; border: 2px solid #7ff5e6; border-radius: 10px; background: #7ff5e6; color: #10302c; cursor: pointer; }
+  #bok button:hover:enabled, #bok button:focus-visible { background: #fff; border-color: #fff; outline: none; }
+  #bok button:disabled { opacity: .35; cursor: default; }
+  #faltmeny { position: fixed; display: none; gap: 10px; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(520px, 92vw); padding: 18px 24px 24px; background: #1c0d06ee; border: 2px solid #ffb13d; border-radius: 16px; }
+  #faltmeny h2 { margin: 0 0 6px; font-size: 27px; text-align: center; color: #ffb13d; }
+  #faltmeny button { font: bold 19px "Trebuchet MS", sans-serif; display: flex; align-items: center; gap: 16px; padding: 8px 14px; text-align: start; border: 2px solid #7ff5e6; border-radius: 10px; background: #7ff5e6; color: #10302c; cursor: pointer; }
+  #faltmeny svg { flex: none; width: 96px; height: 72px; }
+  #faltmeny strong, #faltmeny small { display: block; }
+  #faltmeny small { margin-top: 3px; font-size: 15px; font-weight: normal; }
+  #faltmeny button.bort { background: #7a2417; border-color: #ff8a6a; color: #fff; }
+  #faltmeny button.andra { background: #10302cd0; color: #eafffb; }
+  #faltmeny button:hover, #faltmeny button:focus-visible { background: #fff; color: #10302c; border-color: #fff; outline: none; }
+  #film { position: fixed; inset: 0; display: none; cursor: pointer; }
+  #film::before, #film::after { content: ''; position: absolute; left: 0; right: 0; height: 8vh; background: #000; }
+  #film::before { top: 0; }
+  #film::after { bottom: 0; }
+  #filmruta { position: absolute; z-index: 1; bottom: 11vh; left: 50%; transform: translateX(-50%); width: min(760px, 92vw); padding: 14px 22px 16px; background: #1c0d06e6; border: 2px solid #ffb13d; border-radius: 14px; }
+  #filmnamn { font-size: 22px; color: #ffb13d; }
+  #filmnamn.robot { color: #7ff5e6; }
+  #filmtext { margin: 6px 0 12px; font-size: 21px; line-height: 1.45; }
+  #filmtext span:last-child { visibility: hidden; }
+  #film button { font: bold 17px "Trebuchet MS", sans-serif; padding: 8px 18px; border: 2px solid #7ff5e6; border-radius: 10px; background: #7ff5e6; color: #10302c; cursor: pointer; }
+  #filmnasta { display: block; margin-inline-start: auto; }
+  #film #filmhoppa { position: absolute; z-index: 1; top: 10vh; right: 22px; background: #10302cd0; color: #eafffb; }
+  #film button:hover, #film button:focus-visible { background: #fff; color: #10302c; border-color: #fff; outline: none; }
   .skarm { display: none; margin: auto; width: min(340px, 100%); }
   .skarm.bred { width: min(1000px, 100%); }
   #skarm-sprak { width: min(640px, 100%); }
@@ -79,6 +129,8 @@
   <div id="uppdrag"></div>
   <div id="kompass"><div id="pil">⬆</div><span id="avstand" dir="auto"></span></div>
   <div id="klocka"></div>
+  <button id="bokknapp" dir="auto"></button>
+  <div id="nysida" dir="auto"></div>
   <div id="sikte"></div>
   <div id="tips"></div>
   <div id="fangst" class="matare"><div></div></div>
@@ -86,6 +138,21 @@
   <div id="hotbar"></div>
 </div>
 <div id="somn"></div>
+<div id="faltmeny"></div>
+<div id="bok">
+  <h1 id="bokrubrik"></h1>
+  <div id="bokflikar"><button id="flik-aliens"></button><button id="flik-mat"></button></div>
+  <div id="boksidor"><section id="bokvanster"></section><section id="bokhoger"></section></div>
+  <nav dir="ltr"><button id="bokbak" aria-label="◀">◀</button><button id="bokstang"></button><button id="bokfram" aria-label="▶">▶</button></nav>
+</div>
+<div id="film">
+  <button id="filmhoppa"></button>
+  <div id="filmruta">
+    <strong id="filmnamn" dir="ltr"></strong>
+    <p id="filmtext"><span></span><span></span></p>
+    <button id="filmnasta"></button>
+  </div>
+</div>
 <div id="meny">
   <div class="skarm visa" id="skarm-hem">
     <h1>Titan</h1>
@@ -97,13 +164,14 @@
       <button class="andra" data-till="sprak" data-t="Språk">Språk</button>
       <button class="andra" data-till="hjalp" data-t="Hur man spelar">Hur man spelar</button>
     </nav>
-    <p class="version">Version 13</p>
+    <p class="version">Version 14</p>
   </div>
   <div class="skarm" id="skarm-paus">
     <h2 data-t="Paus">Paus</h2>
     <p data-t="Spelet är sparat.">Spelet är sparat.</p>
     <nav>
       <button id="fortsatt" data-t="Fortsätt">Fortsätt</button>
+      <button class="andra" id="oppnabok" data-t="Alienboken">Alienboken</button>
       <button class="andra" data-till="hjalp" data-t="Hur man spelar">Hur man spelar</button>
       <button class="andra" data-till="sprak" data-t="Språk">Språk</button>
       <button class="andra" id="tillhem" data-t="Huvudmeny">Huvudmeny</button>
@@ -127,20 +195,27 @@
   </div>
 </div>
 <script src="lib/three.min.js"></script>
-<script src="sprak.js?v=13"></script>
-<script src="sprak/no.js?v=13"></script>
-<script src="sprak/da.js?v=13"></script>
-<script src="sprak/fi.js?v=13"></script>
-<script src="sprak/is.js?v=13"></script>
-<script src="sprak/en.js?v=13"></script>
-<script src="sprak/de.js?v=13"></script>
-<script src="sprak/fr.js?v=13"></script>
-<script src="sprak/es.js?v=13"></script>
-<script src="sprak/it.js?v=13"></script>
-<script src="sprak/ja.js?v=13"></script>
-<script src="sprak/zh.js?v=13"></script>
-<script src="sprak/ar.js?v=13"></script>
-<script src="spel.js?v=13"></script>
-<script src="meny.js?v=13"></script>
+<script src="sprak.js?v=14"></script>
+<script src="sprak/no.js?v=14"></script>
+<script src="sprak/da.js?v=14"></script>
+<script src="sprak/fi.js?v=14"></script>
+<script src="sprak/is.js?v=14"></script>
+<script src="sprak/en.js?v=14"></script>
+<script src="sprak/de.js?v=14"></script>
+<script src="sprak/fr.js?v=14"></script>
+<script src="sprak/es.js?v=14"></script>
+<script src="sprak/it.js?v=14"></script>
+<script src="sprak/ja.js?v=14"></script>
+<script src="sprak/zh.js?v=14"></script>
+<script src="sprak/ar.js?v=14"></script>
+<script src="former.js?v=14"></script>
+<script src="liv.js?v=14"></script>
+<script src="spel.js?v=14"></script>
+<script src="effekter.js?v=14"></script>
+<script src="bok.js?v=14"></script>
+<script src="musik.js?v=14"></script>
+<script src="figurer.js?v=14"></script>
+<script src="film.js?v=14"></script>
+<script src="meny.js?v=14"></script>
 </body>
 </html>
