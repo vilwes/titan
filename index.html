@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Titan: Alienfångaren</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; overflow: hidden; background: #1c0d06; color: #fff3df; font-family: "Trebuchet MS", sans-serif; }
+  canvas { display: block; }
+  #hud { position: fixed; inset: 0; pointer-events: none; display: none; text-shadow: 0 2px 4px #0009; }
+  #uppdrag { position: absolute; top: 18px; left: 22px; font-size: 20px; line-height: 1.4; }
+  #uppdrag b { color: #7ff5e6; }
+  #kompass { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; font-size: 17px; }
+  #pil { font-size: 38px; line-height: 1; color: #7ff5e6; }
+  #sikte { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; border: 2px solid #fff9; border-radius: 50%; }
+  #sikte.traff { border-color: #7ff5e6; box-shadow: 0 0 14px #7ff5e6; }
+  .matare { position: absolute; left: 50%; transform: translateX(-50%); height: 14px; background: #0008; border-radius: 7px; overflow: hidden; }
+  .matare div { height: 100%; width: 0; }
+  #fangst { top: calc(50% + 34px); width: 180px; display: none; }
+  #fangst div { background: #7ff5e6; }
+  #prat { position: absolute; top: 92px; left: 50%; transform: translateX(-50%); width: min(620px, 90vw); padding: 14px 20px; background: #1c0d06dd; border-radius: 12px; font-size: 19px; line-height: 1.4; opacity: 0; transition: opacity .3s; }
+  #hotbar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+  .ruta { position: relative; width: 70px; height: 70px; background: #1c0d06b0; border: 3px solid #fff3df55; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .ruta.vald { border-color: #7ff5e6; background: #10302ccc; }
+  .ruta small { position: absolute; top: 2px; left: 6px; font-size: 12px; }
+  .ruta b { position: absolute; bottom: 1px; right: 6px; font-size: 20px; }
+  .alien { width: 34px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 1px; }
+  .alien u { width: 10px; height: 10px; border-radius: 50%; background: #111; border: 3px solid #fff; }
+  .alien.slime { width: 42px; height: 34px; border-radius: 50% 50% 28% 28%; }
+  .alien.groda { position: relative; width: 46px; height: 28px; margin-top: 10px; gap: 8px; align-items: flex-start; border-radius: 50% 50% 42% 42%; }
+  .alien.groda u { margin-top: -8px; width: 11px; height: 11px; }
+  .svamp { position: relative; width: 12px; height: 24px; margin-top: 14px; background: #ffe6c8; border-radius: 3px; }
+  .svamp::before { content: ''; position: absolute; left: -14px; top: -14px; width: 40px; height: 20px; background: #2fd0c0; border-radius: 20px 20px 6px 6px; }
+  #namn { position: absolute; transform: translate(-50%, -100%); display: none; padding: 3px 14px; background: #10302ccc; border-radius: 9px; font-size: 20px; font-weight: bold; white-space: nowrap; }
+  #klocka { position: absolute; top: 18px; right: 22px; font-size: 20px; }
+  .framsteg { width: 240px; height: 12px; margin: 8px 0 4px; background: #0008; border-radius: 6px; overflow: hidden; }
+  .framsteg div { height: 100%; background: #7ff5e6; }
+  #uppdrag small { font-size: 14px; }
+  #somn { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+  #tips { position: absolute; top: calc(50% + 62px); left: 50%; transform: translateX(-50%); display: none; padding: 8px 18px; background: #10302cdd; border: 2px solid #7ff5e6; border-radius: 10px; font-size: 20px; white-space: nowrap; }
+  #meny { position: fixed; inset: 0; display: flex; overflow-y: auto; text-align: center; padding: 24px; background: #1c0d06a8; }
+  .skarm { display: none; margin: auto; width: min(340px, 100%); }
+  .skarm.bred { width: min(1000px, 100%); }
+  #skarm-sprak { width: min(640px, 100%); }
+  #meny #spraklista { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 18px 0; }
+  .skarm.visa { display: block; }
+  #meny h1 { font-size: clamp(56px, 12vw, 120px); line-height: 1; margin: 0; color: #ffb13d; text-shadow: 0 4px 0 #8a3a12, 0 10px 30px #0009; }
+  #meny h2 { font-size: 44px; margin: 0 0 8px; color: #ffb13d; }
+  #meny h3 { font-size: 24px; margin: 22px 0 10px; color: #7ff5e6; }
+  #meny p { font-size: 18px; line-height: 1.5; margin: 8px auto 18px; }
+  #meny .under { font-size: 24px; margin: 6px 0 30px; }
+  #meny .version { font-size: 14px; }
+  #meny nav { display: grid; gap: 12px; margin-bottom: 12px; }
+  #meny button { font: bold 22px "Trebuchet MS", sans-serif; padding: 14px 24px; border: 2px solid #7ff5e6; border-radius: 12px; background: #7ff5e6; color: #10302c; cursor: pointer; }
+  #meny button.andra { background: #10302cd0; color: #eafffb; }
+  #meny button:hover, #meny button:focus-visible { background: #fff; color: #10302c; outline: none; border-color: #fff; }
+  #meny button:disabled { opacity: .6; cursor: wait; }
+  #meny #senast { display: grid; gap: 4px; }
+  #meny #senast[hidden] { display: none; }
+  #senast small { font-size: 14px; }
+  #senast span { font-size: 15px; font-weight: normal; }
+  #platser { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .plats { display: flex; flex-direction: column; background: #1c0d06d0; border: 2px solid #fff3df40; border-radius: 12px; overflow: hidden; }
+  .plats.full { border-color: #7ff5e6; }
+  #meny .platsknapp { flex: 1; display: grid; gap: 3px; align-content: start; padding: 12px; border: 0; border-radius: 0; background: none; color: #fff3df; font-size: 15px; font-weight: normal; }
+  .platsknapp strong { font-size: 20px; }
+  #meny .bort { padding: 6px; border: 0; border-radius: 0; background: #7a2417; color: #fff; font-size: 14px; }
+  #hjalptext { background: #1c0d06d8; border-radius: 12px; padding: 4px 26px 22px; margin-bottom: 20px; text-align: start; }
+  #hjalptext dl { display: grid; grid-template-columns: minmax(120px, 230px) 1fr; gap: 12px 20px; margin: 0; font-size: 17px; line-height: 1.5; }
+  #hjalptext dt { font-weight: bold; }
+  #hjalptext dd { margin: 0; }
+  kbd { background: #fff3df; color: #1c0d06; border-radius: 5px; padding: 1px 8px; font: bold 16px sans-serif; direction: ltr; unicode-bidi: isolate; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="namn" dir="auto"></div>
+  <div id="uppdrag"></div>
+  <div id="kompass"><div id="pil">⬆</div><span id="avstand" dir="auto"></span></div>
+  <div id="klocka"></div>
+  <div id="sikte"></div>
+  <div id="tips"></div>
+  <div id="fangst" class="matare"><div></div></div>
+  <div id="prat"></div>
+  <div id="hotbar"></div>
+</div>
+<div id="somn"></div>
+<div id="meny">
+  <div class="skarm visa" id="skarm-hem">
+    <h1>Titan</h1>
+    <p class="under" data-t="Alienfångaren">Alienfångaren</p>
+    <nav>
+      <button id="senast" hidden></button>
+      <button id="start" data-t="Spela" disabled>Laddar Titan...</button>
+      <button class="andra" data-till="spara" data-t="Sparplatser">Sparplatser</button>
+      <button class="andra" data-till="sprak" data-t="Språk">Språk</button>
+      <button class="andra" data-till="hjalp" data-t="Hur man spelar">Hur man spelar</button>
+    </nav>
+    <p class="version">Version 13</p>
+  </div>
+  <div class="skarm" id="skarm-paus">
+    <h2 data-t="Paus">Paus</h2>
+    <p data-t="Spelet är sparat.">Spelet är sparat.</p>
+    <nav>
+      <button id="fortsatt" data-t="Fortsätt">Fortsätt</button>
+      <button class="andra" data-till="hjalp" data-t="Hur man spelar">Hur man spelar</button>
+      <button class="andra" data-till="sprak" data-t="Språk">Språk</button>
+      <button class="andra" id="tillhem" data-t="Huvudmeny">Huvudmeny</button>
+    </nav>
+  </div>
+  <div class="skarm bred" id="skarm-spara">
+    <h2 data-t="Sparplatser">Sparplatser</h2>
+    <p id="sparinfo"></p>
+    <div id="platser"></div>
+    <button class="andra tillbaka" data-t="Tillbaka">Tillbaka</button>
+  </div>
+  <div class="skarm" id="skarm-sprak">
+    <h2 data-t="Språk">Språk</h2>
+    <nav id="spraklista"></nav>
+    <button class="andra tillbaka" data-t="Tillbaka">Tillbaka</button>
+  </div>
+  <div class="skarm bred" id="skarm-hjalp">
+    <h2 data-t="Hur man spelar">Hur man spelar</h2>
+    <div id="hjalptext"></div>
+    <button class="andra tillbaka" data-t="Tillbaka">Tillbaka</button>
+  </div>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="sprak.js?v=13"></script>
+<script src="sprak/no.js?v=13"></script>
+<script src="sprak/da.js?v=13"></script>
+<script src="sprak/fi.js?v=13"></script>
+<script src="sprak/is.js?v=13"></script>
+<script src="sprak/en.js?v=13"></script>
+<script src="sprak/de.js?v=13"></script>
+<script src="sprak/fr.js?v=13"></script>
+<script src="sprak/es.js?v=13"></script>
+<script src="sprak/it.js?v=13"></script>
+<script src="sprak/ja.js?v=13"></script>
+<script src="sprak/zh.js?v=13"></script>
+<script src="sprak/ar.js?v=13"></script>
+<script src="spel.js?v=13"></script>
+<script src="meny.js?v=13"></script>
+</body>
+</html>

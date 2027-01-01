@@ -1,0 +1,1683 @@
+// =====================================================
+//  TITAN: ALIENFÅNGAREN
+//  Ett spel av Atlas
+// =====================================================
+
+// ---------- ÄNDRA HÄR! Testa att byta siffrorna ----------
+const INSTALLNINGAR = {
+  gangfart: 9,          // hur snabbt du går
+  springfart: 20,       // hur snabbt du springer
+  dagLangd: 600,        // sekunder dag (600 = 10 minuter)
+  nattLangd: 600,       // sekunder natt
+  maxNattaliens: 6,     // så många nattaliens kan vara ute samtidigt
+  hoppkraft: 9,         // hur högt du hoppar
+  gravitation: 9,       // lägre = du svävar mer
+  sugRackvidd: 30,      // hur långt dammsugaren når
+  sugStyrka: 1,         // 2 = suger upp dubbelt så snabbt
+  rutor: 5,             // antal rutor i hotbaren
+  maxIRuta: 30,         // så många saker får plats i en ruta
+  skottfart: 34,        // hur långt du skjuter
+  maxVilda: 8,          // så många kan vara ute samtidigt på varje plats
+  dykTid: 5,            // så många sekunder en Dyker är nere i sanden
+  spawnTid: 4,          // sekunder mellan att nya aliens kryper upp ur marken
+  musfart: 0.0022,
+};
+
+// fangtid = sekunder med dammsugaren, storlek = hur stor den är
+const ALIENSORTER = {
+  slime: { namn: 'Blob', farg: 0x45c8ff, fart: 5,  storlek: 0.75, fangtid: 1.2, ogon: 0, slime: true },
+  natt:  { namn: 'Nattol', farg: 0x3dff8f, fart: 8,  storlek: 1,   fangtid: 1.8, ogon: 2, nattdjur: true },   // kommer bara i mörkret
+  bla:   { namn: 'Dyker', farg: 0x2f6bff, fart: 9,  storlek: 1, fangtid: 2,   ogon: 2, groda: true },
+  rosa:  { namn: 'Teleportare', farg: 0xff4fa8, fart: 6,  storlek: 1.1, fangtid: 2.4, ogon: 3, teleporterar: true, favorit: 'svamp' },
+};
+
+// Platserna i världen och vilka aliens som bor där
+const PLATSER = [
+  { namn: 'Sanddynerna', sort: 'slime', x: 0, z: -135 },
+  { namn: 'Metansjön', sort: 'bla', x: 140, z: 60 },
+  { namn: 'Isberget', sort: 'rosa', x: -140, z: 60 },
+  { namn: 'Svampdalen', sort: 'slime', x: -112, z: -92 },
+  { namn: 'Östra kanjonen', sort: 'bla', x: 112, z: -82 },
+  { namn: 'Södra kanjonen', sort: 'rosa', x: 0, z: 140 },
+];
+
+// ---------- Hjälpfunktioner ----------
+const $ = id => document.getElementById(id);
+const slump = (a, b) => a + Math.random() * (b - a);
+const begransa = (v, a, b) => Math.max(a, Math.min(b, v));
+const mjuk = (a, b, v) => { const t = begransa((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ---------- 3D-världen ----------
+const SJO_Y = -4, VARLD = 230, KUPOL = 8;
+THREE.ColorManagement.legacyMode = false;                     // räknar med riktigt ljus
+const scen = new THREE.Scene();
+const DIS = 0xd98a3d;
+scen.background = new THREE.Color(DIS);
+scen.fog = new THREE.Fog(DIS, 30, 210);
+const kamera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 1200);
+kamera.rotation.order = 'YXZ';
+scen.add(kamera);
+const ritare = new THREE.WebGLRenderer({ antialias: true });
+ritare.setPixelRatio(Math.min(devicePixelRatio, 2));
+ritare.outputEncoding = THREE.sRGBEncoding;
+ritare.toneMapping = THREE.ACESFilmicToneMapping;              // ljus och mörker som i en filmkamera
+ritare.toneMappingExposure = 1.1;
+ritare.setSize(innerWidth, innerHeight);
+document.body.prepend(ritare.domElement);
+addEventListener('resize', () => {
+  kamera.aspect = innerWidth / innerHeight;
+  kamera.updateProjectionMatrix();
+  ritare.setSize(innerWidth, innerHeight);
+});
+// Ritar en bild med kod, pixel för pixel, som används som yta på saker
+function ritaYta(storlek, farg) {
+  const duk = document.createElement('canvas');
+  duk.width = duk.height = storlek;
+  const c = duk.getContext('2d'), bild = c.createImageData(storlek, storlek);
+  for (let y = 0; y < storlek; y++) for (let x = 0; x < storlek; x++) {
+    const f = farg(x / storlek, y / storlek), n = (y * storlek + x) * 4, d = bild.data;
+    d[n] = f[0]; d[n + 1] = f[1]; d[n + 2] = f[2]; d[n + 3] = f.length > 3 ? f[3] : 255;
+  }
+  c.putImageData(bild, 0, 0);
+  const yta = new THREE.CanvasTexture(duk);
+  yta.wrapS = yta.wrapT = THREE.RepeatWrapping;
+  yta.anisotropy = 4;
+  return yta;
+}
+const VARV = Math.PI * 2;
+// Brus som ser ut som natur: flera lager prickar i olika storlek. Upprepar sig utan skarvar
+const slumptal = Float32Array.from({ length: 65536 }, Math.random);
+function brus(x, y, pX, pY) {
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  let fx = x - x0, fy = y - y0;
+  fx *= fx * (3 - 2 * fx);
+  fy *= fy * (3 - 2 * fy);
+  const i0 = ((x0 % pX) + pX) % pX, j0 = ((y0 % pY) + pY) % pY, i1 = (i0 + 1) % pX, j1 = (j0 + 1) % pY;
+  const a = slumptal[(j0 * 251 + i0 * 17 + pX * 31) & 65535], b = slumptal[(j0 * 251 + i1 * 17 + pX * 31) & 65535];
+  const c = slumptal[(j1 * 251 + i0 * 17 + pX * 31) & 65535], d = slumptal[(j1 * 251 + i1 * 17 + pX * 31) & 65535];
+  return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+}
+function lagerbrus(x, y, pX, pY, lager) {
+  let s = 0, k = 0.5, tot = 0;
+  for (let i = 0; i < lager; i++) { s += k * brus(x * pX, y * pY, pX, pY); tot += k; pX *= 2; pY *= 2; k *= 0.55; }
+  return s / tot;
+}
+const himmelsljus = new THREE.HemisphereLight(0xffdcb0, 0x9a5c3c, 0.9);
+scen.add(himmelsljus);
+const sol = new THREE.DirectionalLight(0xffe3b8, 2);
+const SOLRIKTNING = new THREE.Vector3(0.58, 0.6, -0.55).normalize();
+sol.position.copy(SOLRIKTNING).multiplyScalar(100);
+scen.add(sol);
+
+// ---------- Kanjonen ----------
+// Allt är berg, utom rummen och gångarna som vi gräver ut. Därför sitter bergväggarna ihop!
+const RUM = [                                                 // [x, z, storlek]
+  [0, -4, 42], [0, -135, 44], [140, 60, 64], [-140, 60, 64], [-112, -92, 34], [112, -82, 34], [0, 140, 38],
+];
+const GANGAR = [                                              // [från x, från z, till x, till z, bredd]
+  [0, -50, 6, -100, 9], [45, 5, 85, 45, 9], [-45, 5, -85, 40, 9], [0, 40, -8, 110, 8],
+  [-35, -130, -90, -100, 7.5], [-118, -65, -135, 5, 7.5], [35, -130, 90, -90, 7.5], [118, -55, 138, 5, 7.5],
+  [30, 135, 95, 100, 7.5], [-30, 135, -95, 100, 7.5],
+];
+const KLIPPOR = [[-17, -126, 5], [19, -150, 6], [104, 40, 4.5], [-108, 92, 5], [-104, -103, 4], [121, -92, 5], [11, 148, 6]];   // [x, z, storlek]
+
+// Hur långt det är till närmaste bergvägg. Minus = öppen mark, plus = inne i berget
+// (Skriven för att vara snabb: den räknas ut tusentals gånger per bild)
+const gangData = GANGAR.map(([ax, az, bx, bz, w]) => { const ux = bx - ax, uz = bz - az; return { ax, az, ux, uz, w, l2: ux * ux + uz * uz }; });
+const rumData = RUM.map(([x, z, r]) => ({ x, z, r })), klippData = KLIPPOR.map(([x, z, r]) => ({ x, z, r }));
+function bergAvst(x, z) {
+  let d = 1e9;
+  for (let i = 0; i < rumData.length + gangData.length; i++) {
+    let e;
+    if (i < rumData.length) { const r = rumData[i], a = x - r.x, c = z - r.z; e = Math.sqrt(a * a + c * c) - r.r; }
+    else {
+      const g = gangData[i - rumData.length], a = x - g.ax, c = z - g.az;
+      let k = (a * g.ux + c * g.uz) / g.l2;
+      k = k < 0 ? 0 : k > 1 ? 1 : k;
+      const p = a - g.ux * k, q = c - g.uz * k;
+      e = Math.sqrt(p * p + q * q) - g.w;
+    }
+    const skillnad = d > e ? d - e : e - d;
+    if (e < d) d = e;
+    if (skillnad < 6) { const h = (6 - skillnad) / 6; d -= h * h * 1.5; }          // mjuk övergång
+  }
+  for (let i = 0; i < klippData.length; i++) { const r = klippData[i], a = x - r.x, c = z - r.z, e = r.r - Math.sqrt(a * a + c * c); if (e > d) d = e; }
+  return d + 1.7 * Math.sin(x * 0.13 + z * 0.05) * Math.cos(z * 0.11 - x * 0.03) + 0.8 * Math.sin(x * 0.37 - z * 0.29);
+}
+// Hur hög marken är på en viss plats
+function mark(x, z) {
+  let h = 3 * Math.sin(x * 0.05) * Math.cos(z * 0.06) + 1.3 * Math.sin(x * 0.11 + z * 0.08) + 0.5 * Math.sin(z * 0.23 - x * 0.1);
+  h *= mjuk(37, 56, Math.hypot(x, z + 4));                              // platt vid basen
+  const sjo = 1 - mjuk(25, 60, Math.hypot(x - 140, z - 60));
+  h = h * (1 - sjo) - 8 * sjo;                                          // sjön
+  h += 32 * (1 - mjuk(8, 62, Math.hypot(x + 140, z - 60)));             // isberget
+  const d = bergAvst(x, z);
+  if (d > 0) {                                                          // bergväggen, med en avsats halvvägs upp
+    h += (mjuk(0, 3.5, d) * 0.52 + mjuk(5.5, 9, d) * 0.48) * (23 + 6 * Math.sin(x * 0.05 + 1) * Math.cos(z * 0.043));
+    h += mjuk(1, 4, d) * (1.3 * Math.sin(x * 0.5 + z * 0.3) + 1.1 * Math.sin(z * 0.62 - x * 0.21));
+  }
+  return h;
+}
+
+// Mjuka fläckar, som målade med en bred pensel
+const pensel = (v, steg) => { const q = v * steg, h = Math.floor(q); return (h + mjuk(0.2, 0.8, q - h)) / steg; };
+const sandyta = ritaYta(256, (x, y) => { const v = 255 * pensel(lagerbrus(x, y, 4, 4, 3), 7); return [v, v, v]; });
+const bergyta = ritaYta(512, (x, y) => {
+  const skev = 0.05 * brus(x * 5, y * 5, 5, 5), v = 255 * (0.75 * pensel(lagerbrus(x + skev, y + skev, 4, 7, 3), 8) + 0.25 * lagerbrus(x, y, 9, 14, 3));
+  return [v, v, v];
+});
+const natt01 = { value: 0 };                                  // 0 = dag, 1 = natt
+const markMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+markMat.onBeforeCompile = s => {                              // egen kod till grafikkortet: sand på platt mark, berg på branter
+  Object.assign(s.uniforms, { sandT: { value: sandyta }, bergT: { value: bergyta }, natt01 });
+  s.vertexShader = 'attribute vec2 ljus; varying vec2 vLjus; varying vec3 vPlats; varying vec3 vRikt;\n' + s.vertexShader
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n vPlats = position; vRikt = normal; vLjus = ljus;');
+  s.fragmentShader = 'uniform sampler2D sandT; uniform sampler2D bergT; uniform float natt01; varying vec2 vLjus; varying vec3 vPlats; varying vec3 vRikt; float gropar;\n' + s.fragmentShader
+    .replace('#include <color_fragment>', `
+      vec3 rikt = normalize(vRikt);
+      float brant = 1.0 - smoothstep(0.66, 0.84, rikt.y);
+      float fin = texture2D(sandT, vPlats.xz * 0.07).r, grov = texture2D(sandT, vPlats.zx * 0.017).r;
+      vec3 sand = vColor * mix(vec3(0.80, 0.70, 0.72), vec3(1.12, 1.10, 1.04), smoothstep(0.25, 0.75, grov)) * (0.86 + 0.28 * fin);
+      vec2 sida = abs(rikt.xz) + 0.001; sida /= sida.x + sida.y;
+      float b1 = texture2D(bergT, vPlats.zy * 0.045).r * sida.x + texture2D(bergT, vPlats.xy * 0.045).r * sida.y;
+      float b2 = texture2D(bergT, vPlats.zy * 0.014).r * sida.x + texture2D(bergT, vPlats.xy * 0.014).r * sida.y;
+      float lager = smoothstep(-0.35, 0.35, sin(vPlats.y * 0.85 + b2 * 7.0));        // breda, mjuka ränder
+      float upp = clamp(vPlats.y / 26.0, 0.0, 1.0);
+      vec3 berg = mix(vec3(0.42, 0.095, 0.13), vec3(0.92, 0.33, 0.15), smoothstep(0.0, 0.75, upp + (b2 - 0.5) * 0.5));   // lila-rött nere, orange uppe
+      berg *= mix(0.78, 1.12, lager) * (0.72 + 0.56 * b1);
+      berg = mix(berg, vec3(1.0, 0.62, 0.36), smoothstep(0.34, 0.66, rikt.y) * 0.55);  // ljusa kanter
+      diffuseColor.rgb = mix(sand, berg, brant);
+      float m1 = texture2D(bergT, vPlats.zy * 0.045, 2.0).r * sida.x + texture2D(bergT, vPlats.xy * 0.045, 2.0).r * sida.y;
+      gropar = mix(texture2D(sandT, vPlats.xz * 0.07, 1.5).r * 0.10 + grov * 0.2, m1 * 0.7 + b2 * 0.8, brant);`)
+    .replace('#include <normal_fragment_maps>', `
+      vec3 gx = dFdx(-vViewPosition), gy = dFdy(-vViewPosition), r1 = cross(gy, normal), r2 = cross(normal, gx);
+      float det = dot(gx, r1);
+      normal = normalize(abs(det) * normal - sign(det) * (dFdx(gropar) * r1 + dFdy(gropar) * r2) * (1.0 - smoothstep(12.0, 55.0, vViewPosition.z)));`)
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      reflectedLight.directDiffuse *= mix(vLjus.x, 1.0, natt01);
+      reflectedLight.indirectDiffuse *= vLjus.y;`);
+};
+{
+  const N = 280, SIDA = 500, STEG = SIDA / N;
+  const geo = new THREE.PlaneGeometry(SIDA, SIDA, N, N).rotateX(-Math.PI / 2), p = geo.attributes.position;
+  const farger = [], ljus = [], sand = new THREE.Color(0xd9784a), ljusSand = new THREE.Color(0xf2ab6c), is = new THREE.Color(0xe4f0f6), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) p.setY(i, mark(p.getX(i), p.getZ(i)));
+  const hojd = (i, j) => p.getY(begransa(Math.round(j), 0, N) * (N + 1) + begransa(Math.round(i), 0, N));
+  const platt = Math.hypot(SOLRIKTNING.x, SOLRIKTNING.z), sx = SOLRIKTNING.x / platt, sz = SOLRIKTNING.z / platt, lut = SOLRIKTNING.y / platt * STEG;
+  for (let j = 0, n = 0; j <= N; j++) for (let i = 0; i <= N; i++, n++) {
+    const h = p.getY(n);
+    let solsken = 1, skymt = 0;
+    for (let k = 1.5; k < 26; k += 1) solsken = Math.min(solsken, 0.5 + (h + 0.4 + k * lut - hojd(i + sx * k, j + sz * k)) / (0.5 + k * 0.28));   // skuggor från bergen
+    for (let v = 0; v < 8; v++) for (const r of [2, 5]) skymt += begransa((hojd(i + Math.cos(v * 0.785) * r, j + Math.sin(v * 0.785) * r) - h) / (r * STEG * 1.3), 0, 1);
+    ljus.push(begransa(solsken, 0, 1), 1 - 0.62 * skymt / 16);
+    c.copy(sand).lerp(ljusSand, begransa((h + 4) / 8, 0, 1)).lerp(is, mjuk(7, 16, h) * (bergAvst(p.getX(n), p.getZ(n)) < 1 ? 1 : 0));
+    farger.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(farger, 3));
+  geo.setAttribute('ljus', new THREE.Float32BufferAttribute(ljus, 2));
+  geo.computeVertexNormals();
+  scen.add(new THREE.Mesh(geo, markMat));
+}
+
+// Himlen: ljus vid horisonten och mörkare högre upp
+const himmelGeo = new THREE.SphereGeometry(900, 24, 24);
+{
+  const p = himmelGeo.attributes.position, f = [];
+  for (let i = 0; i < p.count; i++) { const k = 1 - 0.55 * mjuk(0.02, 0.8, p.getY(i) / 900); f.push(k, k * (0.55 + 0.45 * k), k * (0.5 + 0.5 * k)); }
+  himmelGeo.setAttribute('color', new THREE.Float32BufferAttribute(f, 3));
+}
+const himmel = new THREE.Mesh(himmelGeo, new THREE.MeshBasicMaterial({ vertexColors: true, color: DIS, side: THREE.BackSide, fog: false, depthWrite: false }));
+himmel.renderOrder = -1;
+scen.add(himmel);
+
+const sjoGeo = new THREE.RingGeometry(0.1, 62, 44, 14).rotateX(-Math.PI / 2);
+const sjo = new THREE.Mesh(sjoGeo,
+  new THREE.MeshPhongMaterial({ color: 0x1d1420, shininess: 220, specular: 0xffcf98, transparent: true, opacity: 0.9 }));
+sjo.position.set(140, SJO_Y, 60);
+scen.add(sjo);
+
+// Saturnus på himlen
+const saturnus = new THREE.Group();
+{
+  const band = ritaYta(256, (x, y) => {
+    const q = y + 0.012 * (lagerbrus(x, y, 6, 12, 4) - 0.5), k = 0.74 + 0.13 * Math.sin(q * 34) + 0.08 * Math.sin(q * 83 + 1) + 0.05 * Math.sin(q * 171);
+    return [246 * k, 214 * k, 164 * k];
+  });
+  const ring = ritaYta(512, (x, y) => {                       // ringarna har hundratals tunna ränder
+    const r = Math.hypot(x - 0.5, y - 0.5) * 2, q = Math.round(r * 420);
+    const tathet = r < 0.58 || r > 0.995 ? 0 : r > 0.84 && r < 0.87 ? 0.06 : (0.5 + 0.35 * slumptal[q] + 0.15 * Math.sin(r * 60)) * mjuk(0.58, 0.68, r);
+    return [226, 200, 160, 235 * begransa(tathet, 0, 1)];
+  });
+  for (const y of [band, ring]) y.encoding = THREE.sRGBEncoding;
+  saturnus.add(new THREE.Mesh(new THREE.SphereGeometry(75, 48, 32), new THREE.MeshLambertMaterial({ fog: false, emissive: 0x1a110a, map: band })));
+  saturnus.add(new THREE.Mesh(new THREE.PlaneGeometry(330, 330).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: ring, side: THREE.DoubleSide, transparent: true, fog: false, depthWrite: false })));
+}
+saturnus.rotation.set(0.35, 0, 0.35);
+scen.add(saturnus);
+
+// ---------- Krockar med berg ----------
+// Stoppar den som går in i berget. Ger true om det tog emot
+function krockaVagg(p, y, radie) {
+  let krock = false;
+  for (let varv = 0; varv < 4; varv++) {
+    const d = bergAvst(p.x, p.z) + radie;
+    if (d <= 0) break;
+    const gx = bergAvst(p.x + 0.2, p.z) - bergAvst(p.x - 0.2, p.z), gz = bergAvst(p.x, p.z + 0.2) - bergAvst(p.x, p.z - 0.2), g = Math.hypot(gx, gz) || 1;
+    p.x -= gx / g * d;
+    p.z -= gz / g * d;
+    krock = true;
+  }
+  return krock;
+}
+// Golvet under dig: marken, en övervåning eller rymdskeppet
+function golvHojd(x, z, y) {
+  let g = mark(x, z);
+  for (const f of falten) if (f.niva > 1 && y >= VANING_Y - 0.5 && Math.hypot(x - f.x, z - f.z) < GOLV2) g = Math.max(g, VANING_Y);
+  return Math.max(g, skeppsgolv(x, z));
+}
+const iVagg = p => p.y < mark(p.x, p.z) && bergAvst(p.x, p.z) > 0;
+// Är det berg mellan två punkter? Man kan inte suga genom väggar
+function vaggEmellan(p, q) {
+  const steg = Math.ceil(p.distanceTo(q) / 1.5);
+  for (let i = 1; i < steg; i++) {
+    const k = i / steg, x = p.x + (q.x - p.x) * k, z = p.z + (q.z - p.z) * k;
+    if (bergAvst(x, z) > 0.3 && p.y + (q.y - p.y) * k < mark(x, z)) return true;
+  }
+  return false;
+}
+
+// ---------- Energidörrarna ----------
+// Under träningen är vägarna ut från basen stängda
+const PORTRADIE = 42;
+function hallInne(p, r) {                                     // håller kvar i basen. Ger true om det tog emot
+  const d = Math.hypot(p.x, p.z + 4);
+  if (d <= r) return false;
+  p.x *= r / d;
+  p.z = (p.z + 4) * r / d - 4;
+  return true;
+}
+const portMat = new THREE.MeshBasicMaterial({ color: 0x7ff5e6, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, fog: false,
+  map: ritaYta(64, (x, y) => [255, 255, 255, 90 + 165 * Math.sin(y * Math.PI) ** 12]) });
+portMat.map.repeat.set(1, 8);
+const portar = new THREE.Group();
+for (const v of [0, Math.PI, Math.atan2(45, 9), Math.atan2(-45, 9)])
+  portar.add(new THREE.Mesh(new THREE.CylinderGeometry(PORTRADIE, PORTRADIE, 16, 20, 1, true, v - 0.42, 0.84).translate(0, 8, 0), portMat));
+portar.position.set(0, -2, -4);
+scen.add(portar);
+function uppdateraPortar(dt) {
+  const mot = startat && tranar ? 1 : 0;
+  portar.scale.y = Math.max(0.001, mot ? 1 : portar.scale.y - dt * 0.5);   // sjunker ner när träningen är klar
+  portar.visible = portar.scale.y > 0.01;
+  portMat.map.offset.y -= dt * 0.15;
+}
+
+// ---------- Lampor ----------
+const lampor = [];
+const lampMat = new THREE.MeshBasicMaterial({ color: 0x8a7a60 });
+const glansMat = new THREE.SpriteMaterial({ blending: THREE.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false,
+  map: ritaYta(64, (x, y) => { const k = Math.max(0, 1 - Math.hypot(x - 0.5, y - 0.5) * 2) ** 2; return [255 * k, 215 * k, 140 * k]; }) });
+{
+  const stolpMat = new THREE.MeshPhongMaterial({ color: 0x39434f, shininess: 60 });
+  const satt = (x, z) => {
+    const p = { x, z };
+    krockaVagg(p, 0, 1.6);
+    const y = mark(p.x, p.z);
+    if (y < SJO_Y) return;
+    const stolpe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 4.4, 10), stolpMat);
+    stolpe.position.set(p.x, y + 2.2, p.z);
+    const glob = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), lampMat);
+    glob.position.set(p.x, y + 4.5, p.z);
+    const glans = new THREE.Sprite(glansMat);
+    glans.position.copy(glob.position);
+    glans.scale.setScalar(6);
+    scen.add(stolpe, glob, glans);
+    lampor.push(glob.position);
+  };
+  GANGAR.forEach(([ax, az, bx, bz, w], i) => {                // längs gångarna
+    const l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l, antal = Math.round(l / 28);
+    for (let k = 0; k <= antal; k++) { const s = (k + i) % 2 ? 1 : -1, q = k / antal; satt(ax + (bx - ax) * q + nx * s * w, az + (bz - az) * q + nz * s * w); }
+  });
+}
+// Nattaliens tål inte ljus: de håller sig borta från basen och lamporna
+const arMorkt = (x, z) => Math.hypot(x, z + 4) > 44 && !lampor.some(l => Math.hypot(l.x - x, l.z - z) < 9);
+
+// ---------- Dag och natt ----------
+let klocka = 0, morker = 0, nattTimer = 0, sagtNatt = false;
+const DAGFARG = new THREE.Color(DIS), NATTFARG = new THREE.Color(0x14122e);
+const lampljus = [0, 1].map(() => {                  // flyttas till de närmaste lamporna
+  const l = new THREE.PointLight(0xffd890, 0, 20, 1.5);
+  scen.add(l);
+  return l;
+});
+const ficklampa = new THREE.SpotLight(0xfff2d0, 0, 65, 0.5, 0.6, 1);
+ficklampa.position.set(0.3, -0.2, 0);
+ficklampa.target.position.set(0, 0, -10);
+kamera.add(ficklampa, ficklampa.target);
+const stjarnGeo = new THREE.BufferGeometry();
+{
+  const pos = [], v = new THREE.Vector3();
+  for (let i = 0; i < 900; i++) {
+    v.set(slump(-1, 1), slump(0.03, 1), slump(-1, 1)).normalize().multiplyScalar(950);
+    pos.push(v.x, v.y, v.z);
+  }
+  stjarnGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+}
+const stjarnor = new THREE.Points(stjarnGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+scen.add(stjarnor);
+
+function uppdateraDygn(dt) {
+  const { dagLangd, nattLangd } = INSTALLNINGAR, helt = dagLangd + nattLangd;
+  klocka += dt;
+  const c = klocka % helt;
+  morker = mjuk(dagLangd - 40, dagLangd, c) * (1 - mjuk(helt - 40, helt, c));
+  scen.background.copy(DAGFARG).lerp(NATTFARG, morker);
+  scen.fog.color.copy(scen.background);
+  scen.fog.far = 210 - 80 * morker;
+  himmel.material.color.copy(scen.background);
+  glansMat.opacity = morker * 0.55;
+  for (const l of [ficklampa, ...lampljus]) l.visible = morker > 0.01;   // snabbare på dagen
+  natt01.value = morker;
+  himmelsljus.intensity = 0.9 - 0.72 * morker;
+  sol.intensity = 2 - 1.9 * morker;
+  ficklampa.intensity = 3.2 * morker;
+  stjarnor.material.opacity = morker;
+  lampMat.color.set(0x8a7a60).lerp(new THREE.Color(0xfff0b8), morker);
+  const nara = [...lampor].sort((a, b) => a.distanceToSquared(kamera.position) - b.distanceToSquared(kamera.position));
+  lampljus.forEach((l, i) => { l.intensity = 3.5 * morker; if (nara[i]) l.position.copy(nara[i]); });
+  const kvar = Math.ceil((c < dagLangd ? dagLangd - c : helt - c) / 60);
+  $('klocka').textContent = T(c < dagLangd ? '☀️ Dag, natt om {n} min' : '🌙 Natt, dag om {n} min', kvar);
+
+  if (morker > 0.6) {
+    if (!sagtNatt) { sagtNatt = true; prata('Det är natt! Nattaliens smyger i mörkret och knuffas. Vid lamporna och basen är du säker. Du kan sova i rymdskeppet!', 8); }
+    nattTimer -= dt;
+    if (nattTimer <= 0 && aliens.filter(a => a.sort.nattdjur && (a.lage === 'fri' || a.lage === 'grav')).length < INSTALLNINGAR.maxNattaliens) {
+      const v = slump(0, 6.28), r = slump(25, 40), x = spelare.x + Math.cos(v) * r, z = spelare.z + Math.sin(v) * r;
+      if (arMorkt(x, z) && Math.hypot(x, z) < VARLD - 15) { const p = { x, z }; krockaVagg(p, -99, 2); if (arMorkt(p.x, p.z)) skapaAlien('natt', p.x, p.z); nattTimer = 3; }
+    }
+  } else if (morker < 0.3) {                                // solen går upp: de fria försvinner
+    sagtNatt = false;
+    for (const a of aliens.filter(a => a.sort.nattdjur && (a.lage === 'fri' || a.lage === 'grav'))) taBortAlien(a);
+  }
+}
+
+// Knöliga stenar
+function stenGeo() {
+  const g = new THREE.SphereGeometry(1, 14, 10), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.85 + 0.16 * Math.sin(x * 3.1 + y * 2) + 0.12 * Math.sin(z * 4.3 - y * 3) + 0.06 * Math.sin(x * 9 + z * 7);
+    p.setXYZ(i, x * k, y * k * 0.8, z * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+{
+  const stenar = new THREE.InstancedMesh(stenGeo(), new THREE.MeshLambertMaterial({ color: 0xff9a70, map: bergyta }), 340);
+  const d = new THREE.Object3D();
+  for (let i = 0; i < 340; i++) {
+    let x, z;
+    do { x = slump(-VARLD, VARLD); z = slump(-VARLD, VARLD); } while (Math.hypot(x, z + 4) < 38 || krockaVagg({ x, z }, -99, 1.5));
+    d.position.set(x, mark(x, z), z);
+    d.rotation.set(slump(0, 6), slump(0, 6), 0);
+    d.scale.set(slump(0.15, 1.5), slump(0.15, 1.2), slump(0.15, 1.5));
+    d.updateMatrix();
+    stenar.setMatrixAt(i, d.matrix);
+  }
+  scen.add(stenar);
+}
+
+// Damm som svävar i luften
+const dammGeo = new THREE.BufferGeometry();
+dammGeo.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 900 }, () => slump(-30, 30)), 3));
+const damm = new THREE.Points(dammGeo, new THREE.PointsMaterial({ color: 0xffe2b0, size: 0.09, transparent: true, opacity: 0.6 }));
+scen.add(damm);
+
+// ---------- Mer fint att titta på ----------
+// Berg långt borta vid horisonten
+const fjarran = [[620, 120, 0.86, 1], [500, 75, 0.74, 7]].map(([radie, hojd, morkt, fro]) => {
+  const pos = [], farg = [], ind = [], N = 160;
+  for (let i = 0; i <= N; i++) {
+    const v = i / N * VARV, x = Math.cos(v) * radie, z = Math.sin(v) * radie;
+    const h = hojd * (0.45 + 0.25 * Math.sin(v * 5 + fro) + 0.18 * Math.sin(v * 13 + fro * 2) + 0.1 * Math.sin(v * 37) + 0.06 * Math.sin(v * 71 + fro));
+    pos.push(x, -60, z, x, h, z);
+    farg.push(1, 1, 1, morkt, morkt * 0.93, morkt * 0.95);
+    if (i < N) ind.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(farg, 3));
+  g.setIndex(ind);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, color: DIS, fog: false, side: THREE.DoubleSide }));
+  m.frustumCulled = false;
+  scen.add(m);
+  return m;
+});
+// Solen med sitt sken
+const solsken = [[330, 0.55], [90, 1]].map(([storlek, styrka]) => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glansMat.map, blending: THREE.AdditiveBlending, transparent: true, opacity: styrka, fog: false, depthWrite: false }));
+  s.scale.setScalar(storlek);
+  s.userData.styrka = styrka;
+  scen.add(s);
+  return s;
+});
+// Strör ut många likadana saker på marken
+function stro(antal, delar, plats, storlek) {
+  const nat = delar.map(([geo, mat]) => new THREE.InstancedMesh(geo, mat, antal)), d = new THREE.Object3D();
+  for (let i = 0; i < antal; i++) {
+    let x, z, forsok = 0;
+    do { [x, z] = plats(i); } while (++forsok < 60 && (Math.hypot(x, z + 4) < 38 || mark(x, z) < SJO_Y + 0.5 || Math.hypot(x, z) > VARLD || krockaVagg({ x, z }, -99, 1.5)));
+    d.position.set(x, mark(x, z) - 0.1, z);
+    d.rotation.set(slump(-0.15, 0.15), slump(0, 6), slump(-0.15, 0.15));
+    d.scale.setScalar(slump(...storlek));
+    d.updateMatrix();
+    nat.forEach(n => n.setMatrixAt(i, d.matrix));
+  }
+  nat.forEach(n => { n.frustumCulled = false; scen.add(n); });
+}
+// ---------- Svampar: lyser på natten och går att äta ----------
+const hattMat = new THREE.MeshLambertMaterial({ color: 0x2fd0c0, emissive: 0x19e0c8, emissiveIntensity: 0.15 });
+const fotGeo = new THREE.CylinderGeometry(0.1, 0.17, 1, 10).translate(0, 0.5, 0), fotMat = new THREE.MeshLambertMaterial({ color: 0xffe6c8 });
+const hattGeo = new THREE.SphereGeometry(0.5, 18, 9, 0, VARV, 0, Math.PI / 2).scale(1, 0.8, 1).translate(0, 0.92, 0);
+const svampar = [], svampDelar = [[fotGeo, fotMat], [hattGeo, hattMat]].map(([g, m]) => new THREE.InstancedMesh(g, m, 200));
+const svampObj = new THREE.Object3D();
+function visaSvamp(s) {                                       // vaxt: 0 = uppäten, 1 = fullvuxen
+  svampObj.position.set(s.x, s.y, s.z);
+  svampObj.rotation.set(0, s.vrid, 0);
+  svampObj.scale.setScalar(Math.max(0.0001, s.storlek * s.vaxt));
+  svampObj.updateMatrix();
+  for (const d of svampDelar) { d.setMatrixAt(s.nr, svampObj.matrix); d.instanceMatrix.needsUpdate = true; }
+}
+{
+  let cx = 0, cz = 0;
+  for (let i = 0; i < 200; i++) {
+    if (i % 5 === 0) do { cx = slump(-205, 205); cz = slump(-205, 205); } while (bergAvst(cx, cz) > -4 || Math.hypot(cx, cz + 4) < 30 || mark(cx, cz) < SJO_Y + 0.5);
+    const p = { x: cx + slump(-4, 4), z: cz + slump(-4, 4) };
+    krockaVagg(p, 0, 1);
+    svampar.push({ nr: i, x: p.x, y: mark(p.x, p.z) - 0.08, z: p.z, storlek: slump(0.7, 1.7), vrid: slump(0, 6), vaxt: 1, vanta: 0, sug: 0 });
+    visaSvamp(svampar[i]);
+  }
+  svampDelar.forEach(d => { d.frustumCulled = false; scen.add(d); });
+}
+// Iskristaller vid isberget
+stro(90, [[new THREE.ConeGeometry(0.6, 3.4, 5).translate(0, 1.4, 0), new THREE.MeshPhongMaterial({ color: 0xbfe8ff, emissive: 0x1d4a66, shininess: 120, flatShading: true })]],
+  () => { const v = slump(0, VARV), r = slump(14, 68); return [-140 + Math.cos(v) * r, 60 + Math.sin(v) * r]; }, [0.5, 1.9]);
+// ---------- Rymdskeppet som du kan gå in i ----------
+const SKEPP = { x: 15, z: 25, radie: 4.5, golv: 0.6, dorr: Math.atan2(-15, -5) };   // dorr = åt vilket håll dörren pekar
+// Räknar om till skeppets egna koordinater, där dörren är framåt (z)
+const tillSkepp = (x, z) => { const dx = x - SKEPP.x, dz = z - SKEPP.z, c = Math.cos(SKEPP.dorr), s = Math.sin(SKEPP.dorr); return [dx * c - dz * s, dx * s + dz * c]; };
+const franSkepp = (a, b) => { const c = Math.cos(SKEPP.dorr), s = Math.sin(SKEPP.dorr); return [SKEPP.x + a * c + b * s, SKEPP.z - a * s + b * c]; };
+const SANG = franSkepp(-1.9, -1.9);
+function skeppsgolv(x, z) {
+  const [a, b] = tillSkepp(x, z);
+  if (Math.hypot(a, b) < SKEPP.radie) return SKEPP.golv;
+  return Math.abs(a) < 1.3 && b > 0 && b < 7.4 ? SKEPP.golv * (7.4 - b) / 3 : -99;   // rampen
+}
+let iSkeppet = false;
+function krockaSkepp(s) {
+  const [a, b] = tillSkepp(s.x, s.z), r = Math.hypot(a, b) || 1;
+  if (r > 7) { iSkeppet = false; return; }
+  if (Math.abs(a) < 1 && b > 0) { iSkeppet = r < SKEPP.radie; }                       // i dörren
+  else {
+    const ny = iSkeppet ? Math.min(r, 3.9) : Math.max(r, 5.1);
+    [s.x, s.z] = franSkepp(a / r * ny, b / r * ny);
+  }
+  if (iSkeppet && s.y > 1.6) { s.y = 1.6; s.vy = Math.min(0, s.vy); }                 // taket
+}
+{
+  const skepp = new THREE.Group(), DORR = 0.29;
+  const yta = ritaYta(256, (x, y) => {                        // plåtar med skarvar och repor
+    const skarv = (x * 12) % 1 < 0.03 || (y * 6) % 1 < 0.025 ? 0.55 : 1, k = skarv * (0.82 + 0.25 * lagerbrus(x, y, 6, 6, 5));
+    return [238 * k, 232 * k, 222 * k];
+  });
+  yta.encoding = THREE.sRGBEncoding;
+  const plat = new THREE.MeshPhongMaterial({ map: yta, shininess: 70, specular: 0x555555, side: THREE.DoubleSide });
+  const rod = new THREE.MeshPhongMaterial({ color: 0xb8301c, shininess: 90, specular: 0x666666, side: THREE.DoubleSide });
+  const metall = new THREE.MeshPhongMaterial({ color: 0x3b4148, shininess: 90, specular: 0x888888, side: THREE.DoubleSide });
+  const matta = new THREE.MeshLambertMaterial({ color: 0x5a6068, side: THREE.DoubleSide });
+  const lyser = new THREE.MeshBasicMaterial({ color: 0xfff1cf }), skarm = new THREE.MeshBasicMaterial({ color: 0x3fd8ff });
+  const del = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); skepp.add(m); return m; };
+  const svarv = (punkter, mat, a = 0, l = VARV) => del(new THREE.LatheGeometry(punkter.map(p => new THREE.Vector2(...p)), 48, a, l), mat);
+  svarv([[3.9, 0.35], [4.3, 0.6], [4.5, 1.6], [4.55, 3.4]], plat, DORR, VARV - 2 * DORR);                // väggen med ett hål för dörren
+  svarv([[4.55, 3.4], [4.5, 5], [4.1, 7.2], [3.3, 9.4], [2.3, 11.2]], plat);
+  svarv([[2.32, 11.2], [1.3, 12.7], [0.35, 13.9], [0, 14.1]], rod);
+  svarv([[4.58, 3.4], [4.62, 3.65], [4.56, 3.9]], rod);
+  svarv([[3.2, -0.3], [3.6, 0.2], [3.95, 0.45]], metall);
+  del(new THREE.CylinderGeometry(4.35, 4.35, 0.15, 48), matta, 0, SKEPP.golv - 0.075);                   // golv och tak
+  del(new THREE.CylinderGeometry(4.5, 4.5, 0.1, 48), plat, 0, 3.55);
+  del(new THREE.CylinderGeometry(0.9, 0.9, 0.06, 32), lyser, 0, 3.47);
+  const ramp = del(new THREE.BoxGeometry(2.5, 0.12, 3.1), metall, 0, SKEPP.golv / 2 - 0.06, 5.9);
+  ramp.rotation.x = Math.atan2(SKEPP.golv, 3);
+  for (const s of [-1, 1]) { del(new THREE.BoxGeometry(0.16, 2.9, 0.4), rod, s * 1.36, 2, 4.3); del(new THREE.BoxGeometry(0.05, 2.5, 0.06), lyser, s * 1.26, 1.9, 4.5); }
+  del(new THREE.BoxGeometry(2.9, 0.18, 0.4), rod, 0, 3.4, 4.3);
+  for (const v of [1.5, 3.14, 4.78]) {                        // fenor
+    const fena = new THREE.Shape([[0, 0], [2.6, -2.8], [2.6, -1.1], [0, 3.6]].map(p => new THREE.Vector2(...p)));
+    const m = del(new THREE.ExtrudeGeometry(fena, { depth: 0.25, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05 }), rod, Math.sin(v) * 4.4, 2.8, Math.cos(v) * 4.4);
+    m.rotation.y = v - Math.PI / 2;
+  }
+  for (const v of [0, 2.1, 4.2]) {                            // runda fönster
+    const m = del(new THREE.SphereGeometry(0.62, 24, 14), new THREE.MeshPhongMaterial({ color: 0x0f2c3c, emissive: 0x0a2a3a, shininess: 200, specular: 0xffffff }), Math.sin(v) * 4.3, 5.9, Math.cos(v) * 4.3);
+    m.scale.set(1, 1, 0.3);
+    m.rotation.y = v;
+    const k = del(new THREE.TorusGeometry(0.66, 0.1, 10, 32), metall, Math.sin(v) * 4.38, 5.9, Math.cos(v) * 4.38);
+    k.rotation.y = v;
+  }
+  // Inne: säng, skrivbord och skärm
+  const sang = new THREE.Group(), mot = (geo, farg, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: farg })); m.position.set(x, y, z); sang.add(m); };
+  mot(new THREE.BoxGeometry(2.3, 0.35, 1.2), 0x4a3526, 0, 0.18, 0);
+  mot(new THREE.BoxGeometry(2.2, 0.22, 1.1), 0xf0ece4, 0, 0.45, 0);
+  mot(new THREE.BoxGeometry(1.5, 0.1, 1.16), 0x2d5fa8, 0.36, 0.58, 0);
+  mot(new THREE.SphereGeometry(0.34, 18, 12).scale(0.8, 0.35, 1.2), 0xffffff, -0.78, 0.62, 0);
+  sang.position.set(-1.9, SKEPP.golv, -1.9);
+  sang.rotation.y = Math.PI / 4;
+  skepp.add(sang);
+  const bord = del(new THREE.BoxGeometry(1.9, 0.1, 0.8), metall, 2.2, 1.45, -2);
+  const bild = del(new THREE.BoxGeometry(1.4, 0.8, 0.06), skarm, 2.42, 2.1, -2.22);
+  const ben = del(new THREE.BoxGeometry(1.6, 0.85, 0.1), metall, 2.3, 1, -2.1);
+  for (const m of [bord, bild, ben]) m.rotation.y = -Math.PI / 4;
+  skepp.position.set(SKEPP.x, 0, SKEPP.z);
+  skepp.rotation.y = SKEPP.dorr;
+  scen.add(skepp);
+  lampor.push(new THREE.Vector3(SKEPP.x, 3, SKEPP.z));
+}
+// Sova: skärmen blir svart och tiden hoppar fram
+let sover = 0;
+const vidSangen = () => iSkeppet && Math.hypot(spelare.x - SANG[0], spelare.z - SANG[1]) < 2.3;
+const arDag = () => klocka % (INSTALLNINGAR.dagLangd + INSTALLNINGAR.nattLangd) < INSTALLNINGAR.dagLangd;
+function sov() {
+  if (sover > 0 || tranar) return;
+  sover = 3;
+  $('somn').style.opacity = 1;
+  melodi([523, 440, 349, 262]);
+}
+function uppdateraSomn(dt) {
+  if (sover <= 0) return;
+  const fore = sover;
+  sover -= dt;
+  if (fore > 1.5 && sover <= 1.5) {
+    const { dagLangd, nattLangd } = INSTALLNINGAR, helt = dagLangd + nattLangd, dygn = Math.floor(klocka / helt) * helt;
+    klocka = arDag() ? dygn + dagLangd : dygn + helt;
+    $('somn').style.opacity = 0;
+    prata(arDag() ? 'God morgon! Nu är det en ny dag.' : 'Du vaknade mitt i natten. Akta dig för nattaliens!', 5);
+  }
+}
+// Jord som sprutar när något kryper upp eller landar
+const KORN = 160, kornFart = Array.from({ length: KORN }, () => new THREE.Vector3()), kornLiv = new Float32Array(KORN);
+const kornGeo = new THREE.BufferGeometry();
+kornGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(KORN * 3).fill(-999), 3));
+const korn = new THREE.Points(kornGeo, new THREE.PointsMaterial({ color: 0xc8743a, size: 0.32 }));
+korn.frustumCulled = false;
+scen.add(korn);
+let nastaKorn = 0;
+function jordsprut(x, y, z, antal = 16) {
+  for (let i = 0; i < antal; i++) {
+    const n = nastaKorn = (nastaKorn + 1) % KORN, v = slump(0, VARV);
+    kornGeo.attributes.position.setXYZ(n, x + Math.cos(v) * 0.5, y + 0.1, z + Math.sin(v) * 0.5);
+    kornFart[n].set(Math.cos(v) * slump(1, 3), slump(3, 6), Math.sin(v) * slump(1, 3));
+    kornLiv[n] = slump(0.6, 1.1);
+  }
+}
+function uppdateraOmgivning(dt, tid) {
+  const p = kornGeo.attributes.position, k = kamera.position;
+  for (let n = 0; n < KORN; n++) {
+    if (kornLiv[n] <= 0) continue;
+    kornLiv[n] -= dt;
+    kornFart[n].y -= 9 * dt;
+    if (kornLiv[n] <= 0) p.setY(n, -999);
+    else p.setXYZ(n, p.getX(n) + kornFart[n].x * dt, p.getY(n) + kornFart[n].y * dt, p.getZ(n) + kornFart[n].z * dt);
+  }
+  p.needsUpdate = true;
+  fjarran.forEach(m => { m.position.set(k.x, 0, k.z); m.material.color.copy(scen.background); });
+  solsken.forEach(s => { s.position.copy(k).addScaledVector(SOLRIKTNING, 720); s.material.opacity = s.userData.styrka * (1 - morker); s.visible = morker < 0.99; });
+  hattMat.emissiveIntensity = 0.15 + morker * (0.9 + 0.15 * Math.sin(tid * 2));
+  if (Math.hypot(k.x - 140, k.z - 60) < 190) {               // vågor på metansjön
+    const v = sjoGeo.attributes.position;
+    const n = sjoGeo.attributes.normal;
+    for (let i = 0; i < v.count; i++) {
+      const a = v.getX(i) * 0.35 + tid * 1.3, b = v.getZ(i) * 0.5 - tid * 1.1;
+      v.setY(i, 0.14 * Math.sin(a) + 0.1 * Math.sin(b));
+      n.setXYZ(i, -0.05 * Math.cos(a), 1, -0.05 * Math.cos(b));
+    }
+    v.needsUpdate = n.needsUpdate = true;
+  }
+}
+
+// ---------- Basen: de magiska magnetfälten ----------
+// Platserna där man kan bygga [x, z]. Den första är byggd från början.
+const TOMTER = [[0, 0], [-20, 0], [20, 0], [-20, -23], [0, -23], [20, -23]];
+const VANING_Y = 5.5, GOLV2 = 6.6;                            // övervåningens höjd och storlek
+const faltMat = new THREE.ShaderMaterial({                    // lyser starkare i kanterna, som en såpbubbla
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  uniforms: { puls: { value: 0 } },
+  vertexShader: 'varying vec3 n; varying vec3 v; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }',
+  fragmentShader: 'varying vec3 n; varying vec3 v; uniform float puls; void main() { float k = 1.0 - abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(0.45, 0.96, 0.9, 0.07 + puls + 0.6 * k * k * k); }',
+});
+const turkos = new THREE.MeshBasicMaterial({ color: 0x7ff5e6 });
+const kantMat = new THREE.MeshBasicMaterial({ color: 0x7ff5e6, transparent: true, opacity: 0.8 });
+const golvMat = new THREE.MeshBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
+const hissMat = new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
+
+const falten = TOMTER.map(([x, z]) => {
+  const plats = new THREE.Group(), hus = new THREE.Group(), kant = new THREE.Group(), ovan = new THREE.Group();
+  plats.position.set(x, 0, z);
+  const skal = new THREE.Group();                             // kupolen och dess ringar
+  skal.add(new THREE.Mesh(new THREE.SphereGeometry(KUPOL, 40, 20, 0, VARV, 0, Math.PI / 2), faltMat));
+  const ringar = [0, 1, 2].map(() => {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(KUPOL + 0.1, 0.08, 8, 48, Math.PI), turkos);
+    skal.add(r);
+    return r;
+  });
+  const fot = new THREE.Mesh(new THREE.TorusGeometry(KUPOL + 0.1, 0.14, 8, 64).rotateX(Math.PI / 2), turkos);
+  // Övervåningen: ett golv och en ljushiss
+  const golv = new THREE.Mesh(new THREE.CircleGeometry(GOLV2, 40).rotateX(-Math.PI / 2), golvMat);
+  const golvkant = new THREE.Mesh(new THREE.TorusGeometry(GOLV2, 0.09, 8, 56).rotateX(Math.PI / 2), turkos);
+  golv.position.y = golvkant.position.y = VANING_Y;
+  const hiss = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, VANING_Y, 20, 1, true), hissMat);
+  hiss.position.set(5.2, VANING_Y / 2, 0);
+  ovan.add(golv, golvkant, hiss);
+  hus.add(skal, fot, ovan);
+  // Streckad kant som visar en tom plats
+  for (let i = 0; i < 16; i++) {
+    const s = new THREE.Mesh(new THREE.TorusGeometry(KUPOL, 0.13, 6, 6, VARV / 30).rotateX(Math.PI / 2), kantMat);
+    s.rotation.y = i * VARV / 16;
+    s.position.y = 0.1;
+    kant.add(s);
+  }
+  for (const [b, d] of [[3, 0.6], [0.6, 3]]) {                // ett plus i mitten
+    const s = new THREE.Mesh(new THREE.BoxGeometry(b, 0.05, d), kantMat);
+    s.position.y = 0.08;
+    kant.add(s);
+  }
+  // Knappen man trycker på
+  const pelarfot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 1.1, 12), new THREE.MeshPhongMaterial({ color: 0x4a5563 }));
+  const knapp = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.18, 20), new THREE.MeshPhongMaterial({ color: 0x22cc66, emissive: 0x117733 }));
+  pelarfot.position.set(0, 0.55, KUPOL + 2.2);
+  knapp.position.set(0, 1.18, KUPOL + 2.2);
+  const duk = document.createElement('canvas');
+  duk.width = 512; duk.height = 128;
+  const skylt = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(duk), transparent: true, depthWrite: false }));
+  skylt.position.set(0, 2.3, KUPOL + 2.2);
+  skylt.scale.set(3.6, 0.9, 1);
+  plats.add(hus, kant, pelarfot, knapp, skylt);
+  scen.add(plats);
+  return { x, z, knappX: x, knappZ: z + KUPOL + 2.2, niva: 0, vaxer: 1, hojd: 1, hus, kant, ovan, skal, ringar, knapp, skylt, duk };
+});
+const nastaBygge = f => T(['Bygg magnetfält', 'Bygg övervåning', 'Färdigbyggt'][f.niva]);
+function sattNiva(f, niva) {                                  // 0 = tom plats, 1 = magnetfält, 2 = med övervåning
+  f.niva = niva;
+  f.vaxer = 0;
+  f.hus.visible = niva > 0;
+  f.kant.visible = niva === 0;
+  f.ovan.visible = niva > 1;
+  f.knapp.material.color.set([0x22cc66, 0xffb13d, 0x777777][niva]);
+  f.knapp.material.emissive.set([0x117733, 0x885010, 0x000000][niva]);
+  if (niva < 2) f.skal.scale.y = 1;
+  if (niva > 0 && !f.lampa) lampor.push(f.lampa = new THREE.Vector3(f.x, 6, f.z));
+  if (niva === 0 && f.lampa) { lampor.splice(lampor.indexOf(f.lampa), 1); f.lampa = null; }
+  ritaSkylt(f);
+}
+function ritaSkylt(f) {
+  const niva = f.niva, c = f.duk.getContext('2d');
+  c.clearRect(0, 0, 512, 128);
+  c.fillStyle = '#1c0d06d0';
+  c.fillRect(0, 14, 512, 100);
+  c.fillStyle = ['#7dffb0', '#ffcf6b', '#cccccc'][niva];
+  const text = nastaBygge(f), stil = px => `bold ${px}px Trebuchet MS, sans-serif`;
+  c.font = stil(52);
+  c.font = stil(Math.min(52, Math.floor(52 * 480 / c.measureText(text).width)));   // långa ord blir mindre så de får plats
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(text, 256, 66);
+  f.skylt.material.map.needsUpdate = true;
+}
+falten.forEach((f, i) => { sattNiva(f, i === 0 ? 1 : 0); f.vaxer = 1; });
+
+// Vilken sorts alien bor på våningen? Bara en sort får plats på varje våning
+function sortPa(f, vaning) {
+  const a = aliens.find(a => a.falt === f && a.vaning === vaning && (a.lage === 'flyger' || a.lage === 'hemma'));
+  return a ? a.sortnamn : null;
+}
+const knappNara = () => falten.find(f => f.niva < 2 && f.vaxer >= 1 && Math.hypot(f.knappX - spelare.x, f.knappZ - spelare.z) < 3.5);
+function tryckKnapp() {
+  const f = knappNara();
+  if (!f) return false;
+  sattNiva(f, f.niva + 1);
+  melodi([330, 440, 554, 659]);
+  prata(f.niva === 1 ? 'Ett nytt magnetfält! Här kan en ny sorts aliens bo.' : 'En övervåning! De som bor där uppe kan inte åka ner. Ställ dig i ljushissen för att åka upp.', 6);
+  return true;
+}
+function uppdateraFalt(dt, tid) {
+  faltMat.uniforms.puls.value = 0.03 + Math.sin(tid * 2) * 0.02;
+  kantMat.opacity = 0.6 + Math.sin(tid * 3) * 0.3;
+  hissMat.opacity = 0.25 + Math.sin(tid * 5) * 0.1;
+  for (const f of falten) {
+    f.vaxer = Math.min(1, f.vaxer + dt * 1.2);
+    if (f.niva === 1) f.hus.scale.setScalar(0.05 + 0.95 * mjuk(0, 1, f.vaxer));
+    if (f.niva === 2) { f.hus.scale.setScalar(1); f.skal.scale.y = 1 + 0.3 * mjuk(0, 1, f.vaxer); }
+    f.knapp.position.y = 1.18 - 0.09 * (1 - f.vaxer);
+    f.ringar.forEach((r, i) => { r.rotation.y = tid * 0.4 + i * Math.PI / 3; });
+  }
+}
+
+// Dammsugaren: du har den på ryggen och håller i slangen
+const munstycke = new THREE.Group();
+{
+  const mork = new THREE.MeshPhongMaterial({ color: 0x39434f, shininess: 50 });
+  const gul = new THREE.MeshPhongMaterial({ color: 0xffc22e, shininess: 70 });
+  const ljus = new THREE.MeshPhongMaterial({ color: 0x7ff5e6, emissive: 0x2a8a80 });
+  const ror = (r1, r2, langd, z, mat, oppen = false) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, langd, 24, 1, oppen).rotateX(-Math.PI / 2), mat);
+    m.position.z = z;
+    munstycke.add(m);
+  };
+  const insida = new THREE.MeshBasicMaterial({ color: 0x14181d, side: THREE.BackSide });
+  ror(0.15, 0.06, 0.2, -0.2, gul, true);           // tratten längst fram
+  ror(0.148, 0.058, 0.2, -0.2, insida, true);
+  ror(0.06, 0.06, 0.34, 0.06, mork);
+  ror(0.068, 0.068, 0.05, -0.04, ljus);
+  const kant = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.014, 10, 32), ljus);
+  kant.position.z = -0.3;
+  const handtag = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.2, 12), gul);
+  handtag.position.set(0, -0.13, 0.05);
+  munstycke.add(kant, handtag);
+  // Slangen går från handen, runt sidan och bak till ryggen
+  const kurva = new THREE.CatmullRomCurve3([[0, 0, 0.2], [0.03, -0.03, 0.34], [0.16, -0.12, 0.42], [0.32, -0.16, 0.5], [0.45, -0.1, 0.8]].map(p => new THREE.Vector3(...p)));
+  munstycke.add(new THREE.Mesh(new THREE.TubeGeometry(kurva, 40, 0.05, 12), mork));
+  for (let i = 0; i < 26; i++) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.01, 6, 18), gul);
+    r.position.copy(kurva.getPointAt(i / 26));
+    r.lookAt(r.position.clone().add(kurva.getTangentAt(i / 26)));
+    munstycke.add(r);
+  }
+}
+munstycke.position.set(0.34, -0.27, -0.75);
+munstycke.rotation.set(0.06, 0.12, 0);
+kamera.add(munstycke);
+
+// Luftvirveln som sugs in i munstycket
+const VIRVEL = 220;
+const virvelGeo = new THREE.BufferGeometry();
+virvelGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(VIRVEL * 3), 3));
+const virvel = new THREE.Points(virvelGeo, new THREE.PointsMaterial({ color: 0xf2ffff, size: 0.13, transparent: true, opacity: 0.85, depthWrite: false }));
+virvel.frustumCulled = false;
+virvel.visible = false;
+scen.add(virvel);
+function ritaVirvel(start, slut, tid) {
+  const fram = slut.clone().sub(start), langd = fram.length();
+  fram.normalize();
+  const sida = new THREE.Vector3().crossVectors(fram, new THREE.Vector3(0, 1, 0)).normalize();
+  const upp = new THREE.Vector3().crossVectors(sida, fram);
+  const p = virvelGeo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < VIRVEL; i++) {
+    const t = 1 - (tid * 1.6 + i * 0.618) % 1;                 // 1 = långt bort, 0 = i munstycket
+    const vinkel = i * 2.4 + t * 9 + tid * 8, r = 0.08 + t * 1.2;
+    v.copy(start).addScaledVector(fram, t * langd).addScaledVector(sida, Math.cos(vinkel) * r).addScaledVector(upp, Math.sin(vinkel) * r);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  p.needsUpdate = true;
+}
+
+// ---------- Aliens ----------
+const aliens = [];
+const skuggGeo = new THREE.CircleGeometry(0.75, 20), skuggMat = new THREE.MeshBasicMaterial({ color: 0x2a0f05, transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+function uppdateraSkugga(a) {
+  const p = a.g.position, hemma = a.lage === 'hemma', golv = hemma ? a.vaning * VANING_Y : mark(p.x, p.z);
+  a.skugga.visible = hemma || (a.lage === 'fri' && a.dyk <= 0 && golv > SJO_Y);
+  if (!a.skugga.visible) return;
+  a.skugga.position.set(p.x, golv + 0.07, p.z);
+  const lutX = hemma ? 0 : mark(p.x - 0.5, p.z) - mark(p.x + 0.5, p.z), lutZ = hemma ? 0 : mark(p.x, p.z - 0.5) - mark(p.x, p.z + 0.5);
+  a.skugga.lookAt(p.x + lutX, golv + 1.07, p.z + lutZ);
+  a.skugga.scale.setScalar(a.sort.storlek * (hemma ? 0.7 : 1) * Math.max(0.4, 1 - (p.y - golv) * 0.12));
+}
+// Slår ihop många delar till en enda modell, så att datorn orkar rita många aliens
+function slaIhop(delar) {
+  const pos = [], nor = [], far = [], c = new THREE.Color();
+  for (const { geo, farg, toning } of delar) {
+    const g = geo.toNonIndexed(), p = g.attributes.position, n = g.attributes.normal;
+    for (let i = 0; i < p.count; i++) {
+      pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      nor.push(n.getX(i), n.getY(i), n.getZ(i));
+      c.set(farg);
+      if (toning) c.multiplyScalar(0.72 + 0.3 * begransa(p.getY(i), 0, 1.3)).lerp(new THREE.Color(0xffffff), 0.32 * mjuk(0.3, 0.55, p.getZ(i)) * (1 - mjuk(0.6, 1, p.getY(i))));   // ljus mage
+      far.push(c.r, c.g, c.b);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(far, 3));
+  return g;
+}
+const modeller = {};
+function hamtaModell(sortnamn) {
+  if (modeller[sortnamn]) return modeller[sortnamn];
+  const sort = ALIENSORTER[sortnamn], hud = [], detaljer = [], VIT = sort.nattdjur ? 0xffff88 : 0xffffff, SVART = 0x101010;
+  const kula = (lista, farg, r, x, y, z, sy = 1) => lista.push({ geo: new THREE.SphereGeometry(r, r > 0.3 ? 24 : 12, r > 0.3 ? 16 : 9).scale(1, sy, 1).translate(x, y, z), farg, toning: lista === hud });
+  const mun = (y, z) => detaljer.push({ geo: new THREE.TorusGeometry(0.13, 0.028, 6, 12, Math.PI).rotateZ(Math.PI).translate(0, y, z), farg: SVART });
+  if (sort.slime) {                                 // en genomskinlig geléklump
+    hud.push({ geo: new THREE.SphereGeometry(0.8, 26, 18, 0, VARV, 0, Math.PI * 0.62).translate(0, 0.3, 0), farg: sort.farg, toning: true });
+    hud.push({ geo: new THREE.CircleGeometry(0.745, 26).rotateX(Math.PI / 2).translate(0, 0.01, 0), farg: sort.farg });
+    kula(detaljer, 0x1668d8, 0.28, 0, 0.4, 0);
+    for (const [x, y, z, r] of [[0.35, 0.6, 0.2, 0.07], [-0.3, 0.75, 0.15, 0.05], [0.1, 0.85, -0.3, 0.06], [-0.4, 0.4, -0.25, 0.08]]) kula(detaljer, 0xc8f2ff, r, x, y, z);   // små bubblor
+  } else if (sort.groda) {                          // en blå groda
+    const klump = (lista, farg, r, [bx, by, bz], x, y, z) => lista.push({ geo: new THREE.SphereGeometry(r, 20, 14).scale(bx, by, bz).translate(x, y, z), farg, toning: lista === hud });
+    klump(hud, sort.farg, 0.6, [1.05, 0.72, 1.1], 0, 0.5, -0.05);      // kropp
+    klump(hud, sort.farg, 0.48, [1.15, 0.72, 0.9], 0, 0.72, 0.38);     // huvud
+    detaljer.push({ geo: new THREE.TorusGeometry(0.5, 0.025, 6, 20, 1.2).rotateZ(-Math.PI / 2 - 0.6).translate(0, 1.15, 0.79), farg: SVART });   // bred mun
+    for (const s of [-1, 1]) {
+      kula(hud, sort.farg, 0.21, s * 0.3, 1.06, 0.4);                  // ögonen sitter högst upp
+      kula(detaljer, VIT, 0.17, s * 0.32, 1.11, 0.49);
+      kula(detaljer, SVART, 0.09, s * 0.34, 1.13, 0.61);
+      klump(hud, sort.farg, 0.34, [0.65, 0.85, 1.15], s * 0.6, 0.36, -0.3);   // bakben
+      klump(hud, sort.farg, 0.24, [0.9, 0.3, 1.5], s * 0.72, 0.08, 0.02);     // simfötter
+      hud.push({ geo: new THREE.CylinderGeometry(0.09, 0.07, 0.5, 8).rotateZ(s * 0.25).translate(s * 0.43, 0.27, 0.45), farg: sort.farg });
+      klump(hud, sort.farg, 0.16, [1, 0.35, 1.3], s * 0.5, 0.06, 0.58);
+    }
+    for (const [x, y, z] of [[0.22, 0.89, -0.2], [-0.25, 0.87, -0.1], [0, 0.83, -0.42], [-0.38, 0.72, -0.35], [0.42, 0.7, -0.32]]) klump(detaljer, 0x1b3fc0, 0.11, [1, 0.5, 1], x, y, z);   // prickar
+  } else {
+    kula(hud, sort.farg, 0.55, 0, 0.85, 0, 1.2);
+    mun(0.84, 0.53);
+    for (let i = 0; i < sort.ogon; i++) {
+      const ox = (i - (sort.ogon - 1) / 2) * 0.33;
+      kula(detaljer, VIT, 0.17, ox, 1.1, 0.42);
+      kula(detaljer, SVART, 0.085, ox, 1.1, 0.54);
+    }
+    for (const s of [-1, 1]) {
+      kula(hud, sort.farg, 0.17, s * 0.28, 0.15, 0.05);          // fötter
+      kula(hud, sort.farg, 0.13, s * 0.56, 0.75, 0.12, 1.5);     // armar
+      hud.push({ geo: new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8).rotateZ(-s * 0.35).translate(s * 0.22, 1.65, 0), farg: sort.farg });
+      kula(hud, sort.farg, 0.1, s * 0.31, 1.9, 0);
+    }
+  }
+  const hudMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: sort.slime ? 140 : 60, transparent: !!sort.slime, opacity: sort.slime ? 0.78 : 1, emissive: sort.nattdjur ? 0x0f7a45 : sort.slime ? 0x0a3550 : 0x000000 });
+  return modeller[sortnamn] = { hud: slaIhop(hud), detaljer: slaIhop(detaljer), hudMat, detaljMat: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: sort.nattdjur ? 0x666633 : 0x2c2c2c }) };
+}
+const bubbelGeo = new THREE.SphereGeometry(1.35, 20, 16), bubbelMat = new THREE.MeshBasicMaterial({ color: 0x7ff5e6, transparent: true, opacity: 0.3, depthWrite: false });
+function skapaAlien(sortnamn, x, z) {
+  const sort = ALIENSORTER[sortnamn], m = hamtaModell(sortnamn), g = new THREE.Group();
+  g.add(new THREE.Mesh(m.detaljer, m.detaljMat), new THREE.Mesh(m.hud, m.hudMat));
+  const bubbla = new THREE.Mesh(bubbelGeo, bubbelMat);
+  bubbla.position.y = 0.95;
+  bubbla.visible = false;
+  g.add(bubbla);
+  g.scale.setScalar(sort.storlek);
+  const yta = Math.max(mark(x, z), SJO_Y);
+  g.position.set(x, yta - 2.2 * sort.storlek, z);
+  scen.add(g);
+  jordsprut(x, yta, z);
+  const skugga = new THREE.Mesh(skuggGeo, skuggMat);
+  scen.add(skugga);
+  const a = { g, skugga, falt: null, vaning: 0, sort, sortnamn, bubbla, lage: 'grav', t: 0, fart: new THREE.Vector3(), ostoppbar: 0, lugn: false, glad: 0, matt: 0, fangst: 0, riktning: slump(0, 6.28), byt: 0, hojd: 0, vy: 0, tele: slump(2, 5), fas: slump(0, 6), hemX: x, hemZ: z, paus: 0, dyk: 0, dykVanta: slump(1, 5) };
+  aliens.push(a);
+  return a;
+}
+function taBortAlien(a) {
+  scen.remove(a.g, a.skugga);
+  aliens.splice(aliens.indexOf(a), 1);
+}
+// Slime trycks ihop när den landar och sträcks ut i luften
+function tryckIhop(a, storlek, v) {
+  const y = begransa(v, 0.6, 1.35), xz = 1 / Math.sqrt(y);
+  a.g.scale.set(storlek * xz, storlek * y, storlek * xz);
+}
+const mitt = a => a.g.position.clone().setY(a.g.position.y + (a.sort.groda ? 0.65 : 0.95) * a.sort.storlek);
+
+function uppdateraAlien(a, dt, tid, dragen) {
+  const p = a.g.position, s = a.sort;
+  if (a.lage === 'hotbar') return;                 // ligger i hotbaren
+  if (a.lage === 'sugs') {                         // krymper in i munstycket
+    a.t += dt / 0.35;
+    p.lerpVectors(a.fran, munstyckeOppning(), Math.min(a.t, 1));
+    a.g.scale.setScalar(s.storlek * Math.max(0.05, 1 - a.t));
+    a.g.rotation.z += dt * 20;
+    if (a.t >= 1) { a.lage = 'hotbar'; a.g.visible = false; ljud(250, 0.15, 'square', 700); }
+    return;
+  }
+  if (a.lage === 'grav') {                         // kryper upp ur marken
+    a.t += dt / 1.3;
+    const yta = Math.max(mark(p.x, p.z), SJO_Y);
+    p.y = yta - 2.2 * s.storlek * (1 - mjuk(0, 1, a.t));
+    a.g.rotation.y += dt * 5;
+    if (Math.random() < dt * 9) jordsprut(p.x, yta, p.z, 4);
+    if (a.t >= 1) { a.lage = 'fri'; a.vy = 5; a.hojd = 0.01; }
+    return;
+  }
+  if (a.lage === 'skjuten') return flygSkott(a, dt);
+  if (a.lage === 'flyger') {                       // på väg in i magnetfältet
+    a.t += dt / 0.6;
+    const t = Math.min(a.t, 1);
+    p.lerpVectors(a.fran, a.till, mjuk(0, 1, t));
+    p.y += Math.sin(t * Math.PI) * 1;
+    a.g.rotation.y += dt * 4;
+    if (t === 1) {
+      a.lage = 'hemma';
+      a.bubbla.visible = false;
+      a.g.scale.multiplyScalar(0.7);
+    }
+    return;
+  }
+  if (a.lage === 'hemma') {                        // hoppar runt i magnetfältet
+    a.riktning += dt * 0.4;
+    const r = a.vaning ? 1.5 + (a.fas / 6) * 3.5 : 2 + (a.fas / 6) * 4;
+    const mat = matFor(a), k = Math.min(1, dt * 2.5);
+    a.glad = Math.max(0, a.glad - dt);
+    p.x += ((mat ? mat.g.position.x : a.falt.x + Math.cos(a.riktning) * r) - p.x) * k;
+    p.z += ((mat ? mat.g.position.z : a.falt.z + Math.sin(a.riktning) * r) - p.z) * k;
+    p.y = a.vaning * VANING_Y + Math.abs(Math.sin(tid * (a.glad > 0 ? 8 : 3) + a.fas)) * (a.glad > 0 ? 1.3 : 0.6);
+    a.g.rotation.y = a.glad > 0 ? tid * 7 : -a.riktning;
+    if (s.slime) tryckIhop(a, s.storlek * 0.7, 0.7 + Math.abs(Math.sin(tid * 3 + a.fas)) * 0.5);
+    a.fangst = dragen ? a.fangst : Math.max(0, a.fangst - dt * 0.3);
+    if (dragen) { p.y += 0.4; a.g.rotation.z = Math.sin(tid * 30) * 0.18; } else a.g.rotation.z = 0;
+    return;
+  }
+  const dx = p.x - spelare.x, dz = p.z - spelare.z, avst = Math.hypot(dx, dz);
+  let fart = s.fart * 0.35;
+  a.byt -= dt;
+  a.paus -= dt;
+  a.glad = Math.max(0, a.glad - dt);
+  a.matt = Math.max(0, a.matt - dt);
+  const mat = matFor(a);
+  if (mat) {                                                  // mat! Den är viktigare än allt annat
+    a.riktning = Math.atan2(mat.g.position.x - p.x, mat.g.position.z - p.z);
+    fart = s.fart * 0.8;
+  } else if (s.nattdjur && avst < 50 && a.matt <= 0) {                         // smyger fram och knuffas
+    a.riktning = (a.paus > 0 ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz)) + Math.sin(tid * 1.5 + a.fas) * 0.6;
+    fart = a.paus > 0 ? s.fart : s.fart * 0.7;
+    if (avst < 2.5 && a.paus <= 0 && Math.abs(spelare.y - p.y) < 2.5) {
+      spelare.knuffX = -dx / (avst || 1) * 16;
+      spelare.knuffZ = -dz / (avst || 1) * 16;
+      spelare.vy = 4;
+      spelare.paMarken = false;
+      a.paus = 4;
+      ljud(700, 0.3, 'sawtooth', 150);
+      prata('Hallå! Den knuffade dig!', 2.5);
+    }
+  } else if (avst < 16 && !a.lugn && a.matt <= 0) {                       // flyr från dig
+    a.riktning = Math.atan2(dx, dz) + Math.sin(tid * 2 + a.fas) * 0.7;
+    fart = s.fart;
+  } else if (a.byt <= 0) {
+    a.byt = slump(1, 3);
+    const hx = a.hemX - p.x, hz = a.hemZ - p.z;
+    a.riktning = Math.hypot(hx, hz) > 22 ? Math.atan2(hx, hz) : slump(0, 6.28);
+  }
+  if (s.groda && !dragen) {
+    if (a.dyk > 0) {                                          // simmar fram nere i sanden
+      fart = s.fart * 0.7;
+      if (Math.random() < dt * 14) jordsprut(p.x, Math.max(mark(p.x, p.z), SJO_Y), p.z, 3);
+      if ((a.dyk -= dt) <= 0) {                               // hoppar upp igen
+        a.dyk = 0;
+        a.dykVanta = slump(7, 12);
+        a.vy = 7;
+        jordsprut(p.x, Math.max(mark(p.x, p.z), SJO_Y), p.z);
+        if (avst < 40) ljud(200, 0.25, 'sine', 600);
+      }
+    } else {
+      fart *= a.hojd > 0 ? 1.3 : 0.2;                         // tar sig fram med grodhopp
+      a.dykVanta -= dt;
+      if (a.dykVanta <= 0 && a.hojd <= 0 && a.fangst <= 0 && !mat && a.glad <= 0 && !a.lugn && (avst < 16 || Math.random() < dt * 0.15)) {
+        a.dyk = INSTALLNINGAR.dykTid;
+        jordsprut(p.x, Math.max(mark(p.x, p.z), SJO_Y), p.z);
+        if (avst < 40) ljud(500, 0.3, 'sine', 120);
+      }
+    }
+  }
+  if (dragen) {
+    fart *= 0.3;
+    if (avst > 5) { p.x -= dx / avst * 4 * dt; p.z -= dz / avst * 4 * dt; }   // dras mot dig
+  } else {
+    a.fangst = Math.max(0, a.fangst - dt * 0.25 / s.fangtid);   // stora aliens tappar långsammare
+    if (s.teleporterar && !mat && a.matt <= 0 && avst < 22 && (a.tele -= dt) < 0) {
+      a.tele = slump(3, 6);
+      const v = slump(0, 6.28);
+      p.x += Math.cos(v) * 9;
+      p.z += Math.sin(v) * 9;
+      ljud(900, 0.25, 'sine', 200);
+    }
+  }
+  const nyX = p.x + Math.sin(a.riktning) * fart * dt, nyZ = p.z + Math.cos(a.riktning) * fart * dt;
+  if (!s.nattdjur || arMorkt(nyX, nyZ) || !arMorkt(p.x, p.z)) { p.x = nyX; p.z = nyZ; }   // nattaliens går inte in i ljuset
+  if (krockaVagg(p, mark(p.x, p.z) + a.hojd, 0.55 * s.storlek)) {
+    if (a.byt > 0.3) a.byt = 0.3;
+  }
+  const ut = Math.hypot(p.x, p.z);
+  if (ut > VARLD - 10) { p.x *= (VARLD - 10) / ut; p.z *= (VARLD - 10) / ut; }
+  if (tranar) hallInne(p, PORTRADIE - 2);
+  {                                                           // och inte in i rymdskeppet
+    const rx = p.x - SKEPP.x, rz = p.z - SKEPP.z, r = Math.hypot(rx, rz) || 1;
+    if (r < 8) { p.x = SKEPP.x + rx / r * 8; p.z = SKEPP.z + rz / r * 8; }
+  }
+  for (const f of falten) {                                   // vilda aliens kommer inte in i magnetfälten
+    const fx = p.x - f.x, fz = p.z - f.z, d = Math.hypot(fx, fz) || 1, r = KUPOL + 2;
+    if (f.niva > 0 && d < r) { p.x = f.x + fx / d * r; p.z = f.z + fz / d * r; }
+  }
+  if (a.glad > 0 && a.hojd <= 0 && !dragen) a.vy = 5;
+  if (s.groda && a.hojd <= 0 && a.dyk <= 0 && !dragen && Math.random() < dt * (avst < 16 && !a.lugn ? 8 : 1.5)) a.vy = slump(4.5, 6.5);
+  if (s.slime && a.hojd <= 0 && !dragen) a.vy = slump(4, 6.5);      // slime studsar hela tiden
+  a.vy -= 10 * dt;
+  a.hojd = Math.max(0, a.hojd + a.vy * dt);
+  if (a.hojd === 0) a.vy = Math.max(0, a.vy);
+  p.y = Math.max(mark(p.x, p.z), SJO_Y - 0.3) + a.hojd + (s.slime || s.groda ? 0 : Math.abs(Math.sin(tid * 7 + a.fas)) * 0.2) + (dragen ? 0.5 : 0);
+  if (a.dyk > 0) p.y -= 2 * mjuk(0, 0.4, INSTALLNINGAR.dykTid - a.dyk) * mjuk(0, 0.25, a.dyk);
+  a.g.rotation.y = dragen ? Math.atan2(-dx, -dz) : a.riktning;
+  a.g.rotation.z = dragen ? Math.sin(tid * 30) * 0.18 : 0;
+  if (s.slime) tryckIhop(a, s.storlek, dragen ? 1.1 + Math.sin(tid * 25) * 0.15 : 0.65 + Math.min(a.hojd, 1) * 0.35 + Math.abs(a.vy) * 0.05);
+}
+
+// ---------- Skjuta ----------
+const SKOTTFALL = 12;                                 // hur snabbt skotten faller
+function skottStart() {                               // siktar mot punkten mitt på skärmen
+  const pos = munstyckeOppning(), mot = kamera.localToWorld(new THREE.Vector3(0, 0, -40));
+  return { pos, fart: mot.sub(pos).normalize().multiplyScalar(INSTALLNINGAR.skottfart) };
+}
+function flyttaSkott(pos, fart, dt) {
+  fart.y -= SKOTTFALL * dt;
+  pos.addScaledVector(fart, dt);
+}
+// Vad träffar skottet? Ett magnetfält (och vilken våning), berg eller mark
+function skottTraff(p) {
+  for (const f of falten) {
+    const hog = KUPOL * (f.niva > 1 ? 1.3 : 1);
+    if (f.niva > 0 && (Math.hypot(p.x - f.x, p.z - f.z) / KUPOL) ** 2 + (p.y / hog) ** 2 < 1) return { f, v: f.niva > 1 && p.y > VANING_Y - 0.3 ? 1 : 0 };
+  }
+  if (iVagg(p)) return { berg: true };
+  if (p.y <= Math.max(mark(p.x, p.z), SJO_Y)) return { mark: true };
+  return null;
+}
+const farBo = (traff, sortnamn) => { const s = sortPa(traff.f, traff.v); return !s || s === sortnamn; };
+function flygSkott(a, dt) {
+  const p = a.g.position;
+  a.ostoppbar -= dt;
+  flyttaSkott(p, a.fart, dt);
+  a.g.rotation.x += dt * 9;
+  const ut = Math.hypot(p.x, p.z);
+  if (ut > VARLD - 10) { p.x *= (VARLD - 10) / ut; p.z *= (VARLD - 10) / ut; }
+  if (tranar) hallInne(p, PORTRADIE - 2);
+  const traff = skottTraff(p);
+  if (!traff) return;
+  if (traff.f) {
+    if (a.ostoppbar > 0) return;
+    if (!farBo(traff, a.sortnamn)) {                  // studsar ut igen
+      const d = Math.hypot(p.x - traff.f.x, p.z - traff.f.z) || 1;
+      a.fart.set((p.x - traff.f.x) / d * 13, 7, (p.z - traff.f.z) / d * 13);
+      a.ostoppbar = 1.5;
+      ljud(180, 0.25, 'square', 90);
+      return prata('Där bor redan en annan sort! Sikta på en annan våning, eller tryck på en knapp och bygg nytt.', 5);
+    }
+    a.lage = 'flyger';
+    a.t = 0;
+    a.falt = traff.f;
+    a.vaning = traff.v;
+    a.fran = p.clone();
+    a.till = new THREE.Vector3(a.falt.x + slump(-3, 3), a.vaning * VANING_Y + 0.5, a.falt.z + slump(-3, 3));
+    a.g.rotation.x = 0;
+    melodi([660, 880]);
+    return visaUppdrag();
+  }
+  if (traff.berg) {                                   // slår i berget och ramlar ner
+    a.fart.set(-a.fart.x * 0.3, Math.min(a.fart.y, 0), -a.fart.z * 0.3);
+    flyttaSkott(p, a.fart, dt * 3);
+    if (!iVagg(p)) return;
+  }
+  a.lage = 'fri';                                     // landar på marken och blir fri
+  a.g.rotation.x = 0;
+  a.bubbla.visible = false;
+  a.hojd = a.vy = 0;
+  a.paus = 1;
+  a.hemX = p.x;
+  a.hemZ = p.z;
+  jordsprut(p.x, Math.max(mark(p.x, p.z), SJO_Y), p.z);
+  ljud(140, 0.2, 'sine', 60);
+}
+// ---------- Mat ----------
+// Lösa svampar: på väg in i slangen, utskjutna eller liggande på marken
+const losMat = [];
+function skapaMat(pos, lage) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(fotGeo, fotMat), new THREE.Mesh(hattGeo, hattMat));
+  g.position.copy(pos);
+  scen.add(g);
+  const m = { g, lage, t: 0, fran: pos.clone(), fart: new THREE.Vector3(), falt: null, vaning: 0, sug: 0 };
+  losMat.push(m);
+  return m;
+}
+function taBortMat(m) { scen.remove(m.g); losMat.splice(losMat.indexOf(m), 1); }
+const matMitt = m => m.g ? m.g.position.clone().setY(m.g.position.y + 0.5) : new THREE.Vector3(m.x, m.y + 0.8 * m.storlek, m.z);
+function hittaMat(rackvidd = INSTALLNINGAR.sugRackvidd) {      // svampen du siktar på
+  const blick = kamera.getWorldDirection(new THREE.Vector3());
+  let bast = null, bastPoang = 0;
+  for (const m of [...svampar, ...losMat]) {
+    if (m.g ? m.lage !== 'ligger' : m.vaxt < 1) continue;
+    const v = matMitt(m).sub(kamera.position), avst = v.length();
+    if (avst > rackvidd) continue;
+    const poang = v.normalize().dot(blick);
+    if (poang > Math.cos(0.12 + Math.atan(0.8 / avst)) && poang > bastPoang && !vaggEmellan(kamera.position, matMitt(m))) { bast = m; bastPoang = poang; }
+  }
+  hittaMat.poang = bastPoang;
+  return bast;
+}
+let sagtSvamp = false;
+function plockaMat(m) {
+  m.sug = 0;
+  if (!laggIHotbar('svamp')) return prata('Hotbaren är full!', 3);
+  const pos = m.g ? m.g.position : new THREE.Vector3(m.x, m.y, m.z);
+  if (m.g) taBortMat(m);
+  else { m.vaxt = 0; m.vanta = slump(60, 100); visaSvamp(m); }   // växer ut igen efter en stund
+  skapaMat(pos, 'sugs');
+  ljud(300, 0.15, 'triangle', 800);
+  if (!sagtSvamp) { sagtSvamp = true; prata('En svamp! Skjut den till en alien så äter den upp den. Rosa aliens ÄLSKAR svamp!', 7); }
+}
+function skjutMat() {
+  taUrHotbar();
+  const s = skottStart();
+  skapaMat(s.pos, 'skjuten').fart.copy(s.fart);
+  ljud(500, 0.2, 'triangle', 200);
+}
+// Hjärtan när någon blir glad
+const hjartMat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: (() => {
+  const y = ritaYta(64, (x, y) => { const a = (x - 0.5) * 2.5, b = (0.55 - y) * 2.5, i = (a * a + b * b - 1) ** 3 - a * a * b * b * b < 0; return [255, 70, 130, i ? 255 : 0]; });
+  y.encoding = THREE.sRGBEncoding;
+  return y;
+})() });
+const hjartan = [];
+function visaHjartan(p, antal) {
+  for (let i = 0; i < antal; i++) {
+    const s = new THREE.Sprite(hjartMat);
+    s.position.set(p.x + slump(-0.8, 0.8), p.y + slump(1.2, 2), p.z + slump(-0.8, 0.8));
+    s.scale.setScalar(slump(0.35, 0.7));
+    scen.add(s);
+    hjartan.push({ s, liv: slump(1, 2), fart: slump(0.8, 1.8) });
+  }
+}
+function at(a, m) {                                           // alla äter all mat, men favoriten är bäst
+  taBortMat(m);
+  const favorit = a.sort.favorit === 'svamp';
+  a.glad = favorit ? 6 : 2;                                   // hoppar av glädje
+  a.matt = favorit ? 45 : 20;                                 // är inte rädd för dig så länge den är mätt
+  visaHjartan(a.g.position, favorit ? 12 : 2);
+  if (favorit) melodi([659, 784, 988, 1319]); else ljud(330, 0.2, 'triangle', 500);
+}
+function uppdateraMat(dt) {
+  for (const s of svampar) {
+    if (s.vaxt >= 1) { s.sug = Math.max(0, s.sug - dt); continue; }
+    if ((s.vanta -= dt) > 0) continue;
+    s.vaxt = Math.min(1, s.vaxt + dt / 8);
+    visaSvamp(s);
+  }
+  for (const m of [...losMat]) {
+    const p = m.g.position;
+    m.t += dt;
+    if (m.lage === 'sugs') {
+      p.lerpVectors(m.fran, munstyckeOppning(), Math.min(1, m.t / 0.3));
+      m.g.scale.setScalar(Math.max(0.05, 1 - m.t / 0.3));
+      if (m.t >= 0.3) taBortMat(m);
+      continue;
+    }
+    if (m.lage === 'skjuten') {
+      flyttaSkott(p, m.fart, dt);
+      m.g.rotation.x += dt * 8;
+      if (iVagg(p)) { m.fart.set(-m.fart.x * 0.3, Math.min(0, m.fart.y), -m.fart.z * 0.3); krockaVagg(p, 0, 0.5); }
+      const golv = Math.max(golvHojd(p.x, p.z, p.y), SJO_Y);
+      if (p.y <= golv + 0.05) {
+        p.y = golv;
+        m.lage = 'ligger';
+        m.t = 0;
+        m.g.rotation.x = 0;
+        m.falt = falten.find(f => f.niva > 0 && Math.hypot(p.x - f.x, p.z - f.z) < KUPOL) || null;
+        m.vaning = m.falt && p.y > VANING_Y - 1 ? 1 : 0;
+      }
+    }
+    const atare = aliens.find(a => a.dyk <= 0 && (a.lage === 'fri' || a.lage === 'hemma') && mitt(a).distanceTo(p) < 1.1 + a.sort.storlek * 0.7);
+    if (atare) { at(atare, m); continue; }
+    if (m.lage === 'ligger' && m.t > 180) taBortMat(m);
+  }
+  for (const h of [...hjartan]) {
+    h.s.position.y += h.fart * dt;
+    if ((h.liv -= dt) <= 0) { scen.remove(h.s); hjartan.splice(hjartan.indexOf(h), 1); }
+  }
+}
+// Närmaste mat som en alien kan gå till
+function matFor(a) {
+  let bast = null, bd = a.sort.favorit ? 30 : 16;
+  for (const m of losMat) {
+    if (m.lage !== 'ligger') continue;
+    if (a.lage === 'hemma' ? m.falt !== a.falt || m.vaning !== a.vaning : m.falt) continue;
+    const d = a.lage === 'hemma' ? 0.1 * m.g.position.distanceTo(a.g.position) : m.g.position.distanceTo(a.g.position);
+    if (d < bd) { bd = d; bast = m; }
+  }
+  return bast;
+}
+
+// Prickarna som visar vart skottet hamnar
+const SIKTPRICKAR = 80;
+const siktGeo = new THREE.BufferGeometry();
+siktGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(SIKTPRICKAR * 3), 3));
+const siktMat = new THREE.PointsMaterial({ color: 0xffffff, size: 7, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false, fog: false });
+const siktlinje = new THREE.Points(siktGeo, siktMat);
+siktlinje.frustumCulled = false;
+const siktring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.1, 8, 32).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, transparent: true, depthTest: false }));
+siktlinje.renderOrder = siktring.renderOrder = 10;              // syns alltid, även framför skyltar
+scen.add(siktlinje, siktring);
+function ritaSikte(typ) {
+  siktlinje.visible = siktring.visible = !!typ;
+  if (!typ) return;
+  const { pos, fart } = skottStart(), p = siktGeo.attributes.position;
+  let traff = null, n = 0;
+  for (let i = 0; i < 240 && !traff; i++) {
+    flyttaSkott(pos, fart, 1 / 40);
+    if (i > 2 && i % 3 === 0 && n < SIKTPRICKAR) p.setXYZ(n++, pos.x, pos.y, pos.z);
+    traff = skottTraff(pos);
+  }
+  siktGeo.setDrawRange(0, n);
+  p.needsUpdate = true;
+  const farg = traff && traff.f ? (typ === 'svamp' || farBo(traff, typ) ? 0x5dffb0 : 0xff4d4d) : 0xffffff;   // grön = träff, röd = upptaget
+  siktMat.color.set(farg);
+  siktring.material.color.set(farg);
+  siktring.visible = !!traff;
+  siktring.position.copy(pos);
+}
+
+// ---------- Ljud ----------
+let ljudmotor, surr;
+function startaLjud() {
+  if (ljudmotor) return ljudmotor.resume();
+  ljudmotor = new AudioContext();
+  // Dammsugarljud = brus genom ett filter
+  const buffert = ljudmotor.createBuffer(1, ljudmotor.sampleRate * 2, ljudmotor.sampleRate);
+  const data = buffert.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const brus = ljudmotor.createBufferSource(), filter = ljudmotor.createBiquadFilter();
+  brus.buffer = buffert;
+  brus.loop = true;
+  filter.type = 'bandpass';
+  filter.frequency.value = 650;
+  surr = ljudmotor.createGain();
+  surr.gain.value = 0;
+  brus.connect(filter).connect(surr).connect(ljudmotor.destination);
+  brus.start();
+}
+function ljud(hz, langd, typ = 'sine', slutHz = hz, vanta = 0) {
+  if (!ljudmotor) return;
+  const t = ljudmotor.currentTime + vanta, o = ljudmotor.createOscillator(), v = ljudmotor.createGain();
+  o.type = typ;
+  o.frequency.setValueAtTime(hz, t);
+  o.frequency.exponentialRampToValueAtTime(slutHz, t + langd);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.exponentialRampToValueAtTime(0.001, t + langd);
+  o.connect(v).connect(ljudmotor.destination);
+  o.start(t);
+  o.stop(t + langd);
+}
+const melodi = toner => toner.forEach((n, i) => ljud(n, 0.25, 'triangle', n, i * 0.11));
+
+// ---------- Spelaren och äventyret ----------
+const spelare = { x: 0, y: 0, z: 22, vy: 0, yaw: 0, pitch: 0, knuffX: 0, knuffZ: 0, paMarken: true };
+let spelar = false, tranar = true, sugPa = false, blasPa = false, blasTimer = 0, pratTimer = 0;
+const knappar = {};
+let startat = false;                                  // är en sparplats igång?
+let springLas = false, senasteW = -1e9;               // tryck W två gånger snabbt för att springa
+
+function prata(text, sek = 9) {
+  $('prat').textContent = '🤖 ' + T(text);
+  $('prat').style.opacity = 1;
+  pratTimer = sek;
+}
+
+// ---------- Hotbaren ----------
+const hotbar = Array.from({ length: INSTALLNINGAR.rutor }, () => ({ typ: null, antal: 0 }));
+let vald = 0;
+function laggIHotbar(typ) {                          // ger false om det är fullt
+  let i = hotbar.findIndex(r => r.typ === typ && r.antal < INSTALLNINGAR.maxIRuta);
+  if (i < 0) i = hotbar.findIndex(r => r.antal === 0);
+  if (i < 0) return false;
+  hotbar[i].typ = typ;
+  hotbar[i].antal++;
+  if (hotbar[vald].antal === 0) vald = i;
+  ritaHotbar();
+  return true;
+}
+function taUrHotbar() {
+  const r = hotbar[vald], typ = r.typ;
+  if (--r.antal === 0) {
+    r.typ = null;
+    const nasta = hotbar.findIndex(x => x.antal > 0);
+    if (nasta >= 0) vald = nasta;
+  }
+  ritaHotbar();
+  return typ;
+}
+function valjRuta(i) {
+  vald = (i + hotbar.length) % hotbar.length;
+  ritaHotbar();
+}
+function ritaHotbar() {
+  $('hotbar').innerHTML = hotbar.map((r, i) => {
+    let bild = '';
+    if (r.typ === 'svamp') bild = '<i class="svamp"></i>';
+    else if (r.typ) {
+      const s = ALIENSORTER[r.typ];
+      bild = `<i class="alien${s.slime ? ' slime' : s.groda ? ' groda' : ''}" style="background:#${s.farg.toString(16).padStart(6, '0')}">${'<u></u>'.repeat(s.ogon)}</i>`;
+    }
+    return `<div class="ruta${i === vald ? ' vald' : ''}"><small>${i + 1}</small>${bild}${r.antal ? `<b>${r.antal}</b>` : ''}</div>`;
+  }).join('');
+}
+const munstyckeOppning = () => munstycke.localToWorld(new THREE.Vector3(0, 0, -0.3));
+
+// Högerklick: skjut iväg en alien
+function anvand() {
+  const typ = hotbar[vald].typ;
+  blasTimer = 0.18;
+  if (!typ) { blasPa = false; return; }
+  if (typ === 'svamp') return skjutMat();
+  const a = aliens.find(x => x.sortnamn === typ && x.lage === 'hotbar');
+  if (!a) return;                                    // den är fortfarande i slangen
+  taUrHotbar();
+  a.g.visible = true;
+  a.lugn = false;
+  a.g.rotation.set(0, spelare.yaw, 0);
+  a.g.scale.setScalar(a.sort.storlek);
+  a.fangst = 0;
+  a.lage = 'skjuten';
+  a.ostoppbar = 0;
+  a.bubbla.visible = true;
+  const s = skottStart();
+  a.g.position.copy(s.pos);
+  a.fart.copy(s.fart);
+  ljud(500, 0.25, 'square', 120);
+}
+// Texten uppe till vänster: var du är och hur många du har samlat
+function visaUppdrag() {
+  if (tranar) return;
+  const har = PLATSER.find(k => Math.hypot(k.x - spelare.x, k.z - spelare.z) < 42);
+  const plats = Math.hypot(spelare.x, spelare.z + 4) < 42 ? 'Basen' : har ? har.namn : 'Kanjonen';
+  const text = `<b>${T(plats)}</b><br>${T('Aliens i magnetfälten: {n}', aliens.filter(a => a.lage === 'flyger' || a.lage === 'hemma').length)}`;
+  if (text !== visaUppdrag.sist) $('uppdrag').innerHTML = visaUppdrag.sist = text;
+}
+// Nya aliens kryper upp ur marken hela tiden
+function spawna(k) {
+  const v = slump(0, VARV), r = slump(4, 30), p = { x: k.x + Math.cos(v) * r, z: k.z + Math.sin(v) * r };
+  krockaVagg(p, -99, 2);
+  skapaAlien(k.sort, p.x, p.z).plats = k;
+}
+let spawnTimer = 0;
+function uppdateraSpawn(dt) {
+  if (tranar || (spawnTimer -= dt) > 0) return;
+  spawnTimer = INSTALLNINGAR.spawnTid;
+  if (aliens.length > 260) return;
+  for (const k of PLATSER)
+    if (aliens.filter(a => a.plats === k && (a.lage === 'fri' || a.lage === 'grav')).length < INSTALLNINGAR.maxVilda) spawna(k);
+}
+
+// ---------- Träningen ----------
+const tran = { steg: -1, snurr: 0, gang: 0, hopp: 0, sprang: 0, yaw: 0, x: 0, z: 0 };
+const TRANING = [
+  { namn: 'Titta', text: 'Hej! Jag är Bip, din robot. Välkommen till Titan! Rör på musen för att titta runt.', hur: () => tran.snurr / 3 },
+  { namn: 'Gå', text: 'Bra! Nu går vi. Använd W, A, S och D.', hur: () => tran.gang / 12 },
+  { namn: 'Hoppa', text: 'Tryck på mellanslag för att hoppa. Hoppa 2 gånger! Man hoppar högt här på Titan.', hur: () => tran.hopp / 2 },
+  { namn: 'Spring', text: 'Håll in Shift och W samtidigt för att springa. Du kan också trycka W två gånger snabbt.', hur: () => tran.sprang / 35 },
+  { namn: 'Sug', text: 'Titta, en slime kryper upp ur marken! Sikta på den och håll in vänster musknapp för att suga upp den. Följ pilen om du inte ser den.', hur: () => aliens.some(a => a.lage === 'hotbar' || a.lage === 'hemma') ? 1 : Math.max(0, ...aliens.map(a => a.fangst)) * 0.9 },
+  { namn: 'Skjut', text: 'Nu ligger den i din hotbar! Sikta på det stora magnetfältet och högerklicka för att skjuta. Prickarna visar vart skottet hamnar: grönt betyder träff. Missar du? Sug upp den och prova igen!', hur: () => aliens.some(a => a.lage === 'hemma') ? 1 : 0 },
+];
+function nastaTraning() {
+  tran.steg++;
+  if (tran.steg > 0) melodi([523, 659, 784]);
+  if (tran.steg >= TRANING.length) return borja();
+  prata(TRANING[tran.steg].text, 1e9);
+}
+function uppdateraTraning(springer) {
+  const s = spelare, langd = Math.min(2, Math.hypot(s.x - tran.x, s.z - tran.z));
+  if (tran.steg === 0) tran.snurr += Math.abs(s.yaw - tran.yaw);
+  if (tran.steg === 1) tran.gang += langd;
+  if (tran.steg === 3 && springer) tran.sprang += langd;
+  tran.yaw = s.yaw; tran.x = s.x; tran.z = s.z;
+  const steg = TRANING[tran.steg];
+  if (pratTimer <= 0) prata(steg.text, 1e9);
+  if (tran.steg >= 4 && !aliens.length) {                     // det ska alltid finnas en slime att öva på
+    const p = { x: s.x - Math.sin(s.yaw) * 11, z: s.z - Math.cos(s.yaw) * 11 };
+    for (const f of falten) { const d = Math.hypot(p.x - f.x, p.z - f.z) || 1; if (f.niva > 0 && d < KUPOL + 3) { p.x = f.x + (p.x - f.x) / d * (KUPOL + 3); p.z = f.z + (p.z - f.z) / d * (KUPOL + 3); } }
+    hallInne(p, PORTRADIE - 4);
+    krockaVagg(p, -99, 2);
+    skapaAlien('slime', p.x, p.z).lugn = true;
+  }
+  const hur = begransa(steg.hur(), 0, 1);
+  $('uppdrag').innerHTML = `${T('Träning {n} av {m}: ', tran.steg + 1, TRANING.length)}<b>${T(steg.namn)}</b><div class="framsteg"><div style="width:${hur * 100}%"></div></div><small>${T('Gör klart träningen så öppnas dörrarna')}</small>`;
+  if (hur >= 1) nastaTraning();
+}
+function borja() {                                            // träningen är slut och äventyret börjar
+  tranar = false;
+  for (const k of PLATSER) for (let i = 0; i < 5; i++) spawna(k);
+  visaUppdrag();
+  prata('Nu är du fri att utforska Titan! Följ kanjonerna och leta efter aliens. Varje sort vill ha ett eget magnetfält, så bygg fler med knapparna. Sug upp svampar och mata dem! I rymdskeppet kan du sova.', 14);
+}
+function sugUpp(a) {
+  if (!laggIHotbar(a.sortnamn)) {
+    a.fangst = 0.5;
+    return prata('Hotbaren är full! Skjut in aliens i magnetfälten.', 3);
+  }
+  const franFaltet = a.lage === 'hemma';
+  a.lage = 'sugs';
+  a.t = 0;
+  a.fran = a.g.position.clone();
+  melodi([440, 660]);
+  visaUppdrag();
+  if (franFaltet) prata('Du sög upp den ur magnetfältet! Nu är den i hotbaren igen.', 3);
+  else prata(['Slurp! Snyggt!', 'Rakt in i dammsugaren!', 'Wow, vilken fångst!', 'Bra siktat!'][Math.floor(slump(0, 4))], 2.5);
+}
+
+// ---------- Kontroller ----------
+function las() {
+  try { const l = ritare.domElement.requestPointerLock(); if (l) l.catch(() => {}); } catch (e) { /* går att spela ändå */ }
+}
+function starta() {
+  spelar = true;
+  $('meny').style.display = 'none';
+  $('hud').style.display = 'block';
+  if (document.activeElement) document.activeElement.blur();
+  startaLjud();
+  las();
+}
+function pausa() {
+  spelar = sugPa = blasPa = springLas = false;
+  for (const k in knappar) knappar[k] = false;
+  if (surr) surr.gain.value = 0;
+  spara();
+  visaSkarm('paus');
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && spelar) pausa(); });
+addEventListener('blur', () => { if (spelar) pausa(); });
+addEventListener('keydown', e => {
+  if (!spelar) return;
+  if (e.code === 'Escape') return pausa();
+  knappar[e.code] = true;
+  if (e.code === 'KeyW' && !e.repeat) { springLas = e.timeStamp - senasteW < 300; senasteW = e.timeStamp; }
+  const siffra = /^Digit([1-9])$/.exec(e.code);
+  if (siffra && siffra[1] <= hotbar.length) valjRuta(siffra[1] - 1);
+  if (e.code === 'KeyF' && !e.repeat) { if (vidSangen()) sov(); else tryckKnapp(); }
+  if (e.code === 'KeyE' && !e.repeat) { blasPa = true; blasTimer = 0; }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => { knappar[e.code] = false; if (e.code === 'KeyE') blasPa = false; if (e.code === 'KeyW') springLas = false; });
+addEventListener('wheel', e => { if (spelar && e.deltaY) valjRuta(vald + Math.sign(e.deltaY)); });
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('mousemove', e => {
+  if (!spelar) return;
+  spelare.yaw -= e.movementX * INSTALLNINGAR.musfart;
+  spelare.pitch = begransa(spelare.pitch - e.movementY * INSTALLNINGAR.musfart, -1.5, 1.5);
+});
+ritare.domElement.addEventListener('mousedown', e => {
+  if (!spelar) return;
+  if (!document.pointerLockElement) las();
+  if (e.button === 0) {
+    const f = knappNara();                                    // klicka på knappen om du tittar på den
+    if (f && new THREE.Vector3(f.knappX, 1.3, f.knappZ).sub(kamera.position).normalize().dot(kamera.getWorldDirection(new THREE.Vector3())) > 0.93) return tryckKnapp();
+    sugPa = true;
+  }
+  if (e.button === 2) { blasPa = true; blasTimer = 0; }
+});
+addEventListener('mouseup', e => { if (e.button === 0) sugPa = false; if (e.button === 2) blasPa = false; });
+ritaHotbar();
+
+// ---------- Spelets hjärta: körs varje bild ----------
+function flyttaSpelare(dt) {
+  const s = spelare, I = INSTALLNINGAR;
+  if (knappar.ArrowLeft) s.yaw += 2 * dt;
+  if (knappar.ArrowRight) s.yaw -= 2 * dt;
+  let fram = (knappar.KeyW || knappar.ArrowUp ? 1 : 0) - (knappar.KeyS || knappar.ArrowDown ? 1 : 0);
+  let sida = (knappar.KeyD ? 1 : 0) - (knappar.KeyA ? 1 : 0);
+  const l = Math.hypot(fram, sida) || 1;
+  const springer = knappar.ShiftLeft || knappar.ShiftRight || springLas;
+  let fart = springer ? I.springfart : I.gangfart;
+  const fov = springer && (fram || sida) ? 86 : 75;           // bilden blir bredare när du springer
+  if (Math.abs(kamera.fov - fov) > 0.1) { kamera.fov += (fov - kamera.fov) * Math.min(1, dt * 8); kamera.updateProjectionMatrix(); }
+  if (s.y < SJO_Y - 1) fart *= 0.5;                 // trögt att vada i metan
+  fram *= fart / l; sida *= fart / l;
+  const sin = Math.sin(s.yaw), cos = Math.cos(s.yaw);
+  s.x += (-sin * fram + cos * sida + s.knuffX) * dt;
+  s.z += (-cos * fram - sin * sida + s.knuffZ) * dt;
+  const broms = Math.exp(-3 * dt);
+  s.knuffX *= broms; s.knuffZ *= broms;
+  const d = Math.hypot(s.x, s.z) || 1;
+  if (d > VARLD) { s.x *= VARLD / d; s.z *= VARLD / d; }
+  if (knappar.Space && s.paMarken) { s.vy = I.hoppkraft; s.paMarken = false; if (tran.steg === 2) tran.hopp++; ljud(200, 0.2, 'sine', 400); }
+  if (tranar && hallInne(s, PORTRADIE - 1.5) && bergAvst(s.x * 1.15, (s.z + 4) * 1.15 - 4) < -2 && !(pratTimer < 4)) {   // en låst energidörr
+    prata('Energidörrarna är låsta! Gör klart träningen så öppnas de.', 3.5);
+    ljud(160, 0.3, 'square', 90);
+  }
+  krockaVagg(s, s.y, 1.2);
+  krockaSkepp(s);
+  for (const f of falten) if (f.niva > 1 && s.y < VANING_Y - 0.1 && Math.hypot(s.x - f.x - 5.2, s.z - f.z) < 1.3) { s.vy = 7; s.paMarken = false; }   // ljushissen
+  const golv = Math.max(golvHojd(s.x, s.z, s.y), SJO_Y - 2);
+  s.vy -= I.gravitation * dt;
+  s.y += s.vy * dt;
+  if (s.y <= golv || (s.paMarken && s.y - golv < 0.8)) { s.y = golv; s.vy = 0; s.paMarken = true; }
+  else s.paMarken = false;
+  return fram || sida;
+}
+
+function hittaMal(rackvidd = INSTALLNINGAR.sugRackvidd) {
+  const blick = kamera.getWorldDirection(new THREE.Vector3());
+  let bast = null, bastPoang = 0;
+  for (const a of aliens) {
+    if ((a.lage !== 'fri' && a.lage !== 'hemma') || a.dyk > 0) continue;      // man kan suga i magnetfältet också
+    const v = mitt(a).sub(kamera.position), avst = v.length();
+    if (avst > rackvidd) continue;
+    const poang = v.normalize().dot(blick);
+    const grans = Math.cos(0.09 + Math.atan(a.sort.storlek / avst));
+    if (poang > grans && poang > bastPoang && !vaggEmellan(kamera.position, mitt(a))) { bast = a; bastPoang = poang; }
+  }
+  hittaMal.poang = bastPoang;
+  return bast;
+}
+
+// Visar vad en alien eller mat heter, ovanför huvudet på den du tittar på
+function visaNamn(a, m) {
+  if (!a && !m && !(a = hittaMal(70))) m = hittaMat(70);        // namnet syns längre bort än du kan suga
+  const e = $('namn'), p = new THREE.Vector3();
+  if (a) p.copy(a.g.position).y += a.g.scale.y * (a.sort.slime ? 1.15 : a.sort.groda ? 1.4 : 2.1) + 0.15;
+  else if (m) { if (m.g) p.copy(m.g.position).y += 1.5; else p.set(m.x, m.y + 1.4 * m.storlek + 0.15, m.z); }
+  if (a || m) p.project(kamera);
+  const syns = (a || m) && p.z < 1;
+  e.style.display = syns ? 'block' : 'none';
+  if (!syns) return;
+  const text = T(a ? a.sort.namn : 'Svamp');
+  if (e.textContent !== text) e.textContent = text;
+  e.style.left = (p.x + 1) / 2 * innerWidth + 'px';
+  e.style.top = Math.max(50, (1 - p.y) / 2 * innerHeight) + 'px';
+}
+
+function uppdatera(dt, tid) {
+  uppdateraSomn(dt);
+  const gar = sover > 0 ? 0 : flyttaSpelare(dt), s = spelare;
+  kamera.position.set(s.x, s.y + 1.75 + (gar && s.paMarken ? Math.sin(tid * 11) * 0.05 : 0), s.z);
+  kamera.rotation.set(s.pitch, s.yaw, 0);
+  kamera.updateMatrixWorld();
+  uppdateraDygn(tranar ? 0 : dt);                       // ingen natt under träningen
+  uppdateraSpawn(dt);
+
+  // Dammsugaren
+  blasTimer -= dt;
+  if (blasPa && blasTimer <= 0) anvand();
+  let mal = hittaMal(), svamp = hittaMat();
+  if (mal && svamp) {                                         // ta det du siktar bäst på
+    if (hittaMat.poang > hittaMal.poang && !(sugPa && mal.fangst > 0)) mal = null; else svamp = null;
+  }
+  const aktiv = sugPa && !sover;                              // du kan suga hur länge du vill
+  const dragen = aktiv ? mal : null;
+  if (surr) surr.gain.value = aktiv ? 0.3 : 0;
+  munstycke.position.z = -0.75 + (aktiv ? Math.sin(tid * 50) * 0.008 : 0);
+  virvel.visible = aktiv;
+  if (aktiv && svamp && (svamp.sug += dt * 2) >= 0.35) plockaMat(svamp);
+  uppdateraMat(dt);
+  if (aktiv) ritaVirvel(munstyckeOppning(), dragen ? mitt(dragen) : svamp ? matMitt(svamp) : kamera.localToWorld(new THREE.Vector3(0, 0, -14)), tid);
+
+  ritaSikte(!aktiv && hotbar[vald].typ);
+  for (const a of aliens) { uppdateraAlien(a, dt, tid, a === dragen); uppdateraSkugga(a); }
+  if (dragen) {
+    dragen.fangst += dt * INSTALLNINGAR.sugStyrka / dragen.sort.fangtid;
+    if (dragen.fangst >= 1) sugUpp(dragen);
+  }
+
+  // Skärmen: namn, mätare och kompass
+  visaNamn(mal, svamp);
+  const kn = knappNara();
+  $('tips').style.display = kn ? 'block' : 'none';
+  if (kn) $('tips').textContent = T('Tryck F: ') + nastaBygge(kn);
+  if (vidSangen() && !tranar) { $('tips').style.display = 'block'; $('tips').textContent = T('Tryck F: ') + T(arDag() ? 'Sov till natten' : 'Sov till morgonen'); }
+  $('sikte').className = mal || svamp ? 'traff' : '';
+  const visa = mal && mal.fangst > 0;
+  $('fangst').style.display = visa ? 'block' : 'none';
+  if (visa) $('fangst').firstElementChild.style.width = mal.fangst * 100 + '%';
+  visaUppdrag();
+  let narmast = null, nd = Infinity;
+  for (const a of aliens) {
+    const d = Math.hypot(a.g.position.x - s.x, a.g.position.z - s.z);
+    if (tranar && tran.steg >= 4 && (a.lage === 'fri' || a.lage === 'grav') && d < nd) { nd = d; narmast = a; }
+  }
+  {
+    const m = narmast ? narmast.g.position : falten[0].hus.parent.position;       // annars pekar pilen hem
+    const v = s.yaw - Math.atan2(s.x - m.x, s.z - m.z);
+    $('pil').style.transform = `rotate(${v}rad)`;
+    $('avstand').textContent = narmast ? Math.round(nd) + ' m' : T('Hem {n} m', Math.round(Math.hypot(s.x, s.z)));
+  }
+  if (pratTimer > 0 && (pratTimer -= dt) <= 0) $('prat').style.opacity = 0;
+  if (tranar) uppdateraTraning(gar && (knappar.ShiftLeft || knappar.ShiftRight || springLas));
+}
+
+// Flyter spelet dåligt? Då sänks skärpan lite i taget, så att det inte hackar
+let skarpa = Math.min(devicePixelRatio, 2), matTid = 0, matBilder = 0;
+function anpassaSkarpa(sek) {
+  if (!spelar || sek > 0.25) { matTid = matBilder = 0; return; }
+  matTid += sek;
+  matBilder++;
+  if (matTid < 1) return;
+  if (matBilder / matTid < 50 && skarpa > 0.6) {
+    skarpa = Math.max(0.6, skarpa * 0.85);
+    ritare.setPixelRatio(skarpa);
+  }
+  matTid = matBilder = 0;
+}
+
+let forra = performance.now();
+function loop(nu) {
+  anpassaSkarpa((nu - forra) / 1000);
+  const dt = begransa((nu - forra) / 1000, 0, 0.05), tid = nu / 1000;
+  forra = nu;
+  if (spelar) uppdatera(Math.max(dt, 0), tid);
+  else if (!startat) {                          // snygg vy bakom menyn
+    kamera.position.set(0, 3, 26);
+    kamera.rotation.set(0.12, Math.sin(tid * 0.1) * 0.15, 0);
+  }
+  munstycke.visible = startat;                                // dammsugaren syns bara när du spelar
+  if (!startat) siktlinje.visible = siktring.visible = virvel.visible = false;
+  saturnus.position.set(kamera.position.x - 190, 240, kamera.position.z - 480);
+  damm.position.copy(kamera.position);
+  stjarnor.position.copy(kamera.position);
+  himmel.position.copy(kamera.position);
+  damm.rotation.y = tid * 0.03;
+  uppdateraFalt(dt, tid);
+  uppdateraPortar(dt);
+  uppdateraOmgivning(dt, tid);
+  ritare.render(scen, kamera);
+  requestAnimationFrame(loop);
+}
+for (const s in ALIENSORTER) hamtaModell(s);
+ritare.compile(scen, kamera);                                // förbereder natten, så att det inte hackar när den kommer
+requestAnimationFrame(loop);

@@ -1,0 +1,23 @@
+# Titan: Alienfångaren
+
+Ett äventyrsspel av Atlas. Du är på Saturnus måne Titan och ska fånga aliens i ett magiskt magnetfält.
+
+**BStarta:** dubbelklicka på `index.html`.
+
+| Knapp | Vad den gör |
+|---|---|
+| W A S D | Gå |
+| Mus | Titta |
+| Håll vänsterklick | Sug upp aliens |
+| Högerklick eller E | Skjut iväg aliens |
+| F (eller klicka) | Tryck på en byggknapp, eller sov i rymdskeppets säng |
+| 1-5 eller mushjul | Välj ruta i hotbaren |
+| Mellanslag | Hoppa |
+| Shift, eller W två gånger snabbt | Spring |
+| Esc | Paus |
+
+**Ändra spelet:** öppna `spel.js`. Högst upp finns siffror som du kan byta, till exempel `hoppkraft`. Spara och ladda om sidan.
+
+**Spara:** spelet sparar sig självt i webbläsaren. Det finns 20 sparplatser i huvudmenyn.
+
+**Filerna:** `spel.js` är själva spelet, `meny.js` är menyn och sparplatserna, `sprak.js` byter språk och mappen `sprak` har en fil för varje språk (13 språk med svenska).
