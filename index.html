@@ -44,6 +44,11 @@
   .malm { position: relative; width: 40px; height: 16px; margin-top: 22px; background: #4b3d60; border-radius: 9px 9px 5px 5px; }
   .malm::before { content: ''; position: absolute; left: 3px; bottom: 10px; width: 34px; height: 30px; background: linear-gradient(90deg, #a55cff 0 33%, #d7a2ff 33% 66%, #8a3df0 66%); clip-path: polygon(0 100%, 12% 35%, 32% 75%, 50% 0, 68% 75%, 88% 30%, 100% 100%); }
   .svamp::before { content: ''; position: absolute; left: -14px; top: -14px; width: 40px; height: 20px; background: #2fd0c0; border-radius: 20px 20px 6px 6px; }
+  .ruta i.slem, .ruta i.vatten, .ruta i.skuggbit, .ruta i.har { display: block; width: 30px; height: 30px; margin-top: 8px; }
+  .ruta i.slem { height: 21px; margin-top: 14px; background: radial-gradient(circle at 35% 30%, #d8f6ff 0 12%, #45c8ff 30%); border-radius: 50% 50% 30% 30%; }
+  .ruta i.vatten { width: 24px; height: 24px; background: radial-gradient(circle at 40% 65%, #fff 0 10%, #8fdcff 30%); border-radius: 4px 50% 50% 50%; transform: rotate(45deg); }
+  .ruta i.skuggbit { background: #0c0914; border: 2px solid #8a6cff; border-radius: 60% 10% 55% 50%; box-sizing: border-box; }
+  .ruta i.har { background: repeating-linear-gradient(80deg, #ff4fa8 0 4px, #ff88c8 4px 7px, #e63590 7px 10px); clip-path: polygon(0 20%, 15% 45%, 22% 0, 38% 40%, 50% 0, 62% 40%, 78% 0, 85% 45%, 100% 20%, 68% 100%, 32% 100%); }
   #namn { position: absolute; transform: translate(-50%, -100%); display: none; padding: 3px 14px; background: #10302ccc; border-radius: 9px; font-size: 20px; font-weight: bold; white-space: nowrap; }
   #klocka { position: absolute; top: 18px; right: 22px; font-size: 20px; }
   .framsteg { width: 240px; height: 12px; margin: 8px 0 4px; background: #0008; border-radius: 6px; overflow: hidden; }
@@ -186,7 +191,7 @@
       <button class="andra" data-till="sprak" data-t="Språk">Språk</button>
       <button class="andra" data-till="hjalp" data-t="Hur man spelar">Hur man spelar</button>
     </nav>
-    <p class="version">Version 21</p>
+    <p class="version">Version 22</p>
   </div>
   <div class="skarm" id="skarm-paus">
     <h2 data-t="Paus">Paus</h2>
@@ -217,30 +222,31 @@
   </div>
 </div>
 <script src="lib/three.min.js"></script>
-<script src="sprak.js?v=21"></script>
-<script src="sprak/no.js?v=21"></script>
-<script src="sprak/da.js?v=21"></script>
-<script src="sprak/fi.js?v=21"></script>
-<script src="sprak/is.js?v=21"></script>
-<script src="sprak/en.js?v=21"></script>
-<script src="sprak/de.js?v=21"></script>
-<script src="sprak/fr.js?v=21"></script>
-<script src="sprak/es.js?v=21"></script>
-<script src="sprak/it.js?v=21"></script>
-<script src="sprak/ja.js?v=21"></script>
-<script src="sprak/zh.js?v=21"></script>
-<script src="sprak/ar.js?v=21"></script>
-<script src="former.js?v=21"></script>
-<script src="liv.js?v=21"></script>
-<script src="hunger.js?v=21"></script>
-<script src="spel.js?v=21"></script>
-<script src="effekter.js?v=21"></script>
-<script src="grotta.js?v=21"></script>
-<script src="odling.js?v=21"></script>
-<script src="bok.js?v=21"></script>
-<script src="musik.js?v=21"></script>
-<script src="figurer.js?v=21"></script>
-<script src="film.js?v=21"></script>
-<script src="meny.js?v=21"></script>
+<script src="sprak.js?v=22"></script>
+<script src="sprak/no.js?v=22"></script>
+<script src="sprak/da.js?v=22"></script>
+<script src="sprak/fi.js?v=22"></script>
+<script src="sprak/is.js?v=22"></script>
+<script src="sprak/en.js?v=22"></script>
+<script src="sprak/de.js?v=22"></script>
+<script src="sprak/fr.js?v=22"></script>
+<script src="sprak/es.js?v=22"></script>
+<script src="sprak/it.js?v=22"></script>
+<script src="sprak/ja.js?v=22"></script>
+<script src="sprak/zh.js?v=22"></script>
+<script src="sprak/ar.js?v=22"></script>
+<script src="former.js?v=22"></script>
+<script src="liv.js?v=22"></script>
+<script src="hunger.js?v=22"></script>
+<script src="spel.js?v=22"></script>
+<script src="effekter.js?v=22"></script>
+<script src="grotta.js?v=22"></script>
+<script src="odling.js?v=22"></script>
+<script src="tappat.js?v=22"></script>
+<script src="bok.js?v=22"></script>
+<script src="musik.js?v=22"></script>
+<script src="figurer.js?v=22"></script>
+<script src="film.js?v=22"></script>
+<script src="meny.js?v=22"></script>
 </body>
 </html>

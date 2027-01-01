@@ -15,7 +15,11 @@ let hungerPrat = 0;                                           // så att 6-78 in
 function uppdateraHunger(dt) {
   hungerPrat -= dt;
   for (const a of aliens) {
-    if (!a.sort.mat || (a.lage !== 'fri' && a.lage !== 'hemma')) continue;   // i dammsugaren står hungern still
+    if (a.lage !== 'fri' && a.lage !== 'hemma') continue;     // i dammsugaren står hungern still
+    if (!a.sort.mat) {                                        // Blob blir aldrig hungrig, men tappar slime ibland
+      if ((a.hunger += dt) >= SLIMETID) { a.hunger = 0; tappa(a); }
+      continue;
+    }
     const fore = humor(a);
     a.hunger += dt;
     if (a.lage === 'fri') {                                   // vilda aliens hittar mat själva till slut
@@ -26,7 +30,7 @@ function uppdateraHunger(dt) {
     }
   }
 }
-// Vilda aliens som är hungriga letar upp mat som växer ute. Dyker dyker efter sitt sjögräs i stället (effekter.js)
+// Vilda aliens som är hungriga letar upp mat som växer ute. Dykare dyker efter sitt sjögräs i stället (effekter.js)
 function vildMat(a, dt) {
   if (!humor(a) || a.sort.groda || tranar) return a.vaxtMal = null;
   a.sokTid -= dt;
@@ -57,6 +61,7 @@ function atVaxande(a, s, dt) {
   a.ater = true;
   if ((a.tugg += dt) > 1.8) {
     uppaten(s);
+    tappa(a);
     a.vaxtMal = null;
     a.sokTid = a.tugg = 0;
     if (!mata(a)) a.glad = 2;

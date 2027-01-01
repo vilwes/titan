@@ -102,7 +102,7 @@ function uppdateraLiv(liv, sort, g, dt, tid, hur = {}) {
   } else { gang.x += dt * 5; gang.y = 1; }
 }
 
-// Dyker skjuter fart när benen sparkar och glider sedan
+// Dykare skjuter fart när benen sparkar och glider sedan
 const simfart = a => { const f = (a.liv.gang.x / VARV) % 1; return 0.45 + 1.1 * mjuk(0, 0.2, f) * (1 - mjuk(0.3, 0.9, f)); };
 // Hur djupt den är i sjön: den simmar ner till botten och upp igen
 const simdjup = a => mjuk(0, 1.5, INSTALLNINGAR.dykTid - a.dyk) * mjuk(0, 1.3, a.dyk) * Math.max(0, SJO_Y - 0.6 - mark(a.g.position.x, a.g.position.z) + 0.1 * Math.sin(a.liv.gang.x));

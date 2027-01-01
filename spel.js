@@ -19,7 +19,7 @@ const INSTALLNINGAR = {
   maxIRuta: 30,         // så många saker får plats i en ruta
   skottfart: 34,        // hur långt du skjuter
   maxVilda: 8,          // så många kan vara ute samtidigt på varje plats
-  dykTid: 7,            // så många sekunder en Dyker är nere i sjön
+  dykTid: 7,            // så många sekunder en Dykare är nere i sjön
   spawnTid: 4,          // sekunder mellan att nya aliens kryper upp ur marken
   musfart: 0.0022,
   musikVolym: 1,        // 0 = ingen musik, 2 = dubbelt så hög
@@ -30,7 +30,7 @@ const INSTALLNINGAR = {
 const ALIENSORTER = {
   slime: { namn: 'Blob', farg: 0x45c8ff, fart: 5,  storlek: 0.75, fangtid: 1.2, ogon: 0, slime: true },
   natt:  { namn: 'Nattol', farg: 0x0c0914, fart: 10, storlek: 1.1, fangtid: 1.8, ogon: 2, nattdjur: true, mat: 'malm' },   // kommer bara i mörkret
-  bla:   { namn: 'Dyker', farg: 0x2f6bff, fart: 9,  storlek: 1, fangtid: 2,   ogon: 2, groda: true, mat: 'sjogras' },
+  bla:   { namn: 'Dykare', farg: 0x2f6bff, fart: 9,  storlek: 1, fangtid: 2,   ogon: 2, groda: true, mat: 'sjogras' },
   rosa:  { namn: 'Teleportare', farg: 0xff4fa8, fart: 6,  storlek: 1.25, fangtid: 2.4, ogon: 3, teleporterar: true, gar: true, mat: 'svamp' },
 };
 
@@ -675,7 +675,7 @@ const malmGeo = slaIhop([                                     // en mörk sten m
 // los = storleken när den ligger i hotbaren eller på marken, mitt = hur högt upp mitten är
 const MATSORTER = {
   svamp:   { namn: 'Svamp',   antal: 50, los: 1,    mitt: 0.8, delar: [[fotGeo, fotMat], [hattGeo, hattMat]], tips: 'En svamp! Skjut den till en Teleportare så äter den upp den. Bara Teleportare äter svamp!' },
-  sjogras: { namn: 'Sjögräs', antal: 38 + 5 * SMASJOAR.length, los: 0.38, mitt: 1.5, delar: [[grasGeo, grasMat]], tips: 'Sjögräs! Skjut det till en Dyker så äter den upp det.' },
+  sjogras: { namn: 'Sjögräs', antal: 38 + 5 * SMASJOAR.length, los: 0.38, mitt: 1.5, delar: [[grasGeo, grasMat]], tips: 'Sjögräs! Skjut det till en Dykare så äter den upp det.' },
   malm:    { namn: 'Malm',    antal: 50, los: 0.8,  mitt: 0.5, delar: [[malmGeo, malmMat]], tips: 'Malm! Skjut den till en Nattol så äter den upp den.' },
 };
 const ODLADE = 8;                                             // så många plantor får plats i en trädgård, och dubbelt så många om den är uppgraderad (odling.js)
@@ -1290,7 +1290,7 @@ function skapaAlien(sortnamn, x, z) {
   scen.add(g);
   const skugga = new THREE.Mesh(skuggGeo, skuggMat);
   scen.add(skugga);
-  const a = { g, liv, skugga, falt: null, vaning: 0, sort, sortnamn, bubbla, lage: 'grav', t: 0, fart: new THREE.Vector3(), ostoppbar: 0, lugn: false, glad: 0, matt: 0, fangst: 0, riktning: slump(0, 6.28), byt: 0, hojd: 0, vy: 0, tele: slump(2, 5), fas: slump(0, 6), hemX: x, hemZ: z, hunger: slump(0, 500), hittarMat: slump(600, 1000), vaxtMal: null, sokTid: slump(0, 2), tugg: 0, paus: 0, dyk: 0, dykVanta: slump(1, 5), dykHopp: 0, volt: 0, snurr: 0, tp: 0, kulle: null, ljus: 0, mal: null, framme: 6, vila: 0, offer: null, stotX: 0, stotZ: 0 };
+  const a = { g, liv, skugga, falt: null, vaning: 0, sort, sortnamn, bubbla, lage: 'grav', t: 0, fart: new THREE.Vector3(), ostoppbar: 0, lugn: false, glad: 0, matt: 0, fangst: 0, riktning: slump(0, 6.28), byt: 0, hojd: 0, vy: 0, tele: slump(2, 5), fas: slump(0, 6), hemX: x, hemZ: z, hunger: slump(0, sort.mat ? 500 : 300), hittarMat: slump(600, 1000), vaxtMal: null, sokTid: slump(0, 2), tugg: 0, paus: 0, dyk: 0, dykVanta: slump(1, 5), dykHopp: 0, volt: 0, snurr: 0, tp: 0, kulle: null, ljus: 0, mal: null, framme: 6, vila: 0, offer: null, stotX: 0, stotZ: 0 };
   g.rotation.order = 'YXZ';
   aliens.push(a);
   return a;
@@ -1409,7 +1409,7 @@ function uppdateraAlien(a, dt, tid, dragen) {
     a.byt = sur ? slump(0.5, 1.4) : slump(1, 3);
     const hx = a.hemX - p.x, hz = a.hemZ - p.z;
     a.riktning = Math.hypot(hx, hz) > 22 ? Math.atan2(hx, hz) : slump(0, 6.28);
-    if (s.groda && humor(a) && !a.iVatten) {                  // en hungrig Dyker letar upp en liten sjö
+    if (s.groda && humor(a) && !a.iVatten) {                  // en hungrig Dykare letar upp en liten sjö
       const langt = q => Math.hypot(q[0] - p.x, q[1] - p.z), q = [...SMASJOAR].sort((q, r) => langt(q) - langt(r))[0];
       if (langt(q) < 50) a.riktning = Math.atan2(q[0] - p.x, q[1] - p.z);
     }
@@ -1423,7 +1423,7 @@ function uppdateraAlien(a, dt, tid, dragen) {
         const gx = a.betar.x - p.x, gz = a.betar.z - p.z, d = Math.hypot(gx, gz);
         a.riktning = Math.atan2(gx, gz);
         if (d < 1.1) { fart = 0; a.ater = a.betar.vaxt >= 1 && INSTALLNINGAR.dykTid - a.dyk > 1.4; }
-        if (a.ater && a.dyk < 1.6) { uppaten(a.betar); mata(a); a.betar = null; }   // färdigäten
+        if (a.ater && a.dyk < 1.6) { uppaten(a.betar); mata(a); tappa(a); a.betar = null; }   // färdigäten
       }
     }
     else {
@@ -1460,7 +1460,7 @@ function uppdateraAlien(a, dt, tid, dragen) {
     const rx = p.x - SKEPP.x, rz = p.z - SKEPP.z, r = Math.hypot(rx, rz) || 1;
     if (r < 8) { p.x = SKEPP.x + rx / r * 8; p.z = SKEPP.z + rz / r * 8; }
   }
-  if (!s.groda && !s.nattdjur) {                              // bara Dyker badar. De andra går runt de små sjöarna
+  if (!s.groda && !s.nattdjur) {                              // bara Dykare badar. De andra går runt de små sjöarna
     const q = iSmasjo(p.x, p.z);
     if (q) { const x = p.x - q[0], z = p.z - q[1], d = Math.hypot(x, z) || 1; p.x = q[0] + x / d * q[2]; p.z = q[1] + z / d * q[2]; }
   }
@@ -1621,6 +1621,7 @@ function visaHjartan(p, antal) {
 function at(a, m) {                                           // i ALIENSORTER står det vilken mat varje sort äter
   taBortMat(m);
   a.matt = 45;                                                // är inte rädd för dig en stund
+  tappa(a);                                                   // den tappar en sak (tappat.js)
   if (mata(a)) {                                              // den var sur och behöver en gång till (hunger.js)
     visaHjartan(a.g.position, 3);
     melodi([523, 659]);
@@ -1664,7 +1665,7 @@ function uppdateraMat(dt) {
     }
     const atare = aliens.find(a => a.sort.mat === m.typ && humor(a) && a.tp <= 0 && a.dyk <= 0 && (a.lage === 'fri' || a.lage === 'hemma') && mitt(a).distanceTo(p) < 1.1 + a.sort.storlek * 0.7);
     if (atare) { at(atare, m); continue; }
-    if (m.lage === 'ligger' && m.t > 180) taBortMat(m);
+    if (m.lage === 'ligger' && m.t > 180 && !(MATSORTER[m.typ].sak && m.falt && m.falt.niva > 0)) taBortMat(m);   // saker i magnetfälten ligger kvar
   }
   for (const h of [...hjartan]) {
     h.s.position.y += h.fart * dt;

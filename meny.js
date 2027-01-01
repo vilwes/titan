@@ -27,6 +27,7 @@ function spara() {
     datum: Date.now(), tranar, klocka, sagtMat,
     spelare: { x: spelare.x, z: spelare.z, yaw: spelare.yaw },
     hotbar: hotbar.map(r => [r.typ, r.antal]), vald,
+    saker: sparaSaker(),                              // det som aliens har tappat i magnetfälten
     bok: hittade, falten: falten.map(f => f.niva), morka: falten.map(f => f.mork),
     odling: falten.map(f => f.odling && [f.odling, ...f.vaxter.map(s => +s.vaxt.toFixed(3))]),
     odlingUpp: falten.map(f => [+!!f.snabb, +!!f.mer]),         // 2x snabbare och 2x mer
@@ -66,6 +67,7 @@ function aterstall(d) {
       a.g.scale.setScalar(a.sort.storlek * 0.7);
     }
     for (const k of PLATSER) for (let i = 0; i < 5; i++) spawna(k);
+    laddaSaker(d.saker);
   }
   Object.assign(tran, { steg: -1, snurr: 0, gang: 0, hopp: 0, sprang: 0, yaw: spelare.yaw, x: spelare.x, z: spelare.z });
   tranar = !d;
@@ -169,6 +171,7 @@ function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj va
     rad.textContent = T('Bara mat som du har hittat kan växa här.');
     ruta.append(rad);
     for (const typ in MATSORTER) {
+      if (MATSORTER[typ].sak) continue;                       // bara mat kan växa
       if (hittade.includes(typ)) val(MATSORTER[typ].namn, f.odling === typ ? 'Det växer här nu' : 'Odla det här', typ, () => byggOdling(f, typ));
       else val('???', 'Inte hittad än', '?', null, 'andra');
     }
@@ -270,7 +273,7 @@ const KNAPPHJALP = [
   [['1–5', 'Mushjul'], 'Välj ruta i hotbaren'], [['F'], 'Tryck på byggknappar och sov i sängen'], [['B'], 'Öppna alienboken'], [['Esc'], 'Pausa'],
 ];
 const REGLER = [
-  ['Aliens', 'Blob är en ljusblå slime som studsar. Teleportare är hårig och kan teleportera. Dyker är en blå groda som simmar och dyker i sjön. Nattol är en svart skugga som flyger runt på natten och knuffas. Titta på en alien eller på mat så ser du vad den heter.'],
+  ['Aliens', 'Blob är en ljusblå slime som studsar. Teleportare är hårig och kan teleportera. Dykare är en blå groda som simmar och dyker i sjön. Nattol är en svart skugga som flyger runt på natten och knuffas. Titta på en alien eller på mat så ser du vad den heter.'],
   ['Alienboken', 'När du hittar en ny sorts alien får du en ny sida i boken. Tryck B för att läsa hur den är, vad den äter och gillar och var den finns.'],
   ['Dammsugaren', 'Du har en dammsugare på ryggen. Sikta på en alien och håll in vänsterklick tills mätaren är full. Du kan suga hur länge du vill, men inte genom berg.'],
   ['Hotbaren', 'Du har 5 rutor. Varje ruta rymmer 30 av samma sak.'],
@@ -279,7 +282,8 @@ const REGLER = [
   ['Övervåning', 'Tryck F vid ett färdigt magnetfält för att bygga en övervåning till en sort till. Ställ dig i ljushissen för att åka upp.'],
   ['Ändra magnetfältet', 'Tryck F vid ett färdigt magnetfält så öppnas en meny. Där kan du bygga en övervåning, lägga på ett nattäcke eller ta bort saker. Aliens som bodde där hamnar i hotbaren.'],
   ['Mörkt magnetfält', 'Nattol försvinner efter 1 minut i ljus. Tryck F vid ett färdigt magnetfält och lägg på ett nattäcke, så blir det mörkt och den stannar kvar.'],
-  ['Mat', 'Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dyker äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.'],
+  ['Mat', 'Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dykare äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.'],
+  ['Saker aliens tappar', 'När en alien äter tappar den en sak. Nattol tappar en bit av sin skugga, Dykare tappar lite vatten och Teleportare tappar lite hår. Blob tappar lite slime var femte minut. Du kan suga upp sakerna.'],
   ['Trädgård', 'Tryck F vid en tom plats och välj trädgård. Välj sedan vad som ska växa: svamp, sjögräs eller malm. Du kan bara odla mat som du har hittat.'],
   ['Uppgradera trädgården', 'Det tar 8 minuter för maten att växa klart. Tryck F vid trädgården för att uppgradera den. Då kan den växa 2x snabbare och 2x mer.'],
   ['Hunger', 'Efter 5 minuter utan mat blir en alien lite ledsen och hungrig. Efter 12 minuter blir den sur och springer runt. Mata en ledsen alien så blir den glad. En sur alien måste du mata två gånger. Glada aliens är mätta och äter inte. Titta på en alien så ser du hur den mår. Blob blir aldrig hungrig.'],
