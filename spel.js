@@ -2130,6 +2130,7 @@ function uppdatera(dt, tid) {
   ritaSikte(!aktiv && hotbar[vald].typ);
   if (!tranar) uppdateraHunger(dt);
   uppdateraExperiment(dt, tid);
+  uppdateraBestallning(dt);                                   // MR. Antons tid (dator.js)
   uppdateraRobotar(dt, tid);                                  // 6-79 samlar saker (forrad.js)
   butik.virvel.rotation.z = -tid * 2;
   for (const a of [...aliens]) { uppdateraAlien(a, dt, tid, a === dragen); uppdateraSkugga(a); alienLiv(a, dt, tid, a === dragen); }

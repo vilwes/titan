@@ -2,7 +2,7 @@
 //  RYMDSKEPPET INUTI: sängen och datorn. Med datorn kan du ringa MR. Anton
 //  Du kan fråga hur man gör, fråga om Titan och fråga om han behöver något
 // =====================================================
-const CHANS_BEHOVER = 0.28;                                   // så ofta behöver han något. 0.28 = 28 %
+const CHANS_BEHOVER = 0.52;                                   // så ofta behöver han något. 0.28 = 28 %
 const LON = { mat: 12, alien: 45, sak: 2 };                   // ystron för varje mat och alien. Saker ger så här många gånger mer än i säljmaskinen
 
 // Det han kan svara på: [fråga, svar]. Lägg till en rad för att göra fler!
@@ -27,7 +27,7 @@ const HEJ = ['Hej, utforskare! Vad kul att du ringer! Vad vill du veta?', 'MR. A
 const NEJ = ['Nej tack, jag har allt jag behöver just nu.', 'Inte just nu, men tack för att du frågar!', 'Nej, det är lugnt. Fråga gärna igen en annan gång!'];
 
 // ---------- Möblerna ----------
-const dator = { knappX: 0, knappZ: 0, grupp: null, skarm: null, duk: null, samtal: null, bestallning: null, figur: null };
+const dator = { knappX: 0, knappZ: 0, grupp: null, skarm: null, duk: null, samtal: null, bestallning: null, vanta: 0, figur: null };
 [dator.knappX, dator.knappZ] = franSkepp(2.2, -2);
 {
   const standard = (rough, metal = 0) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal });
@@ -229,8 +229,11 @@ function samtalsmeny(rader) {                                 // rader: [text, v
 }
 function huvudval() {
   const b = dator.bestallning, rader = [['Hur gör man?', () => fragor(HUR, 'forklarar')]];
-  if (b) { const har = antalIHotbar(b.typ); rader.push(['Skicka', skickaTillAnton, b.typ, `${sakNamn(b.typ)}: ${b.fatt}/${b.antal}`, !har]); }
-  else rader.push(['Behöver du något?', behoverNagot]);
+  if (b) {
+    const har = b.delar.find(d => d.fatt < d.antal && antalIHotbar(d.typ)), visa = har || b.delar.find(d => d.fatt < d.antal);
+    rader.push(['Skicka', skickaTillAnton, visa.typ, b.delar.map(d => `${sakNamn(d.typ)}: ${d.fatt}/${d.antal}`).join(', '), !har]);
+  }
+  else rader.push(['Behöver du något?', behoverNagot, null, dator.vanta > 0 ? T('Fråga igen om {n} min', Math.ceil(dator.vanta / 60)) : '', dator.vanta > 0]);
   rader.push(['Berätta om Titan', () => fragor(OM_TITAN, 'titan')], ['Lägg på', () => stangFaltmeny()]);
   samtalsmeny(rader);
 }
@@ -240,22 +243,57 @@ function fragor(lista, rorelse) {
 
 // ---------- MR. Anton behöver något ----------
 const antalIHotbar = typ => hotbar.reduce((n, r) => n + (r.typ === typ ? r.antal : 0), 0);
-function nyBestallning() {                                    // mat, aliens eller saker som du redan har hittat
+const ANTONTID = 600;                                         // så många sekunder har du på dig
+const VANTA_NEJ = 480, VANTA_KLAR = 600;                      // så länge får du vänta innan du kan fråga igen
+const saknas = b => b.delar.filter(d => d.fatt < d.antal).map(d => `${d.antal - d.fatt} × ${sakNamn(d.typ)}`).join(', ');   // "3 × Svamp, 2 × Telos"
+function nyBestallning() {                                    // en till tre olika sorter: mat, aliens eller saker som du redan har hittat
   const hittat = typ => hittade.includes(typ), val = {
     mat: Object.keys(MATSORTER).filter(typ => !MATSORTER[typ].sak && hittat(typ)),
     alien: Object.keys(ALIENSORTER).filter(hittat),
     sak: Object.keys(MATSORTER).filter(typ => MATSORTER[typ].sak && hittat(typ)),
   };
-  const sorter = Object.keys(val).filter(k => val[k].length), sort = sorter.length ? sorter[Math.floor(Math.random() * sorter.length)] : 'alien', lista = val[sort].length ? val[sort] : ['slime'];
-  const typ = lista[Math.floor(Math.random() * lista.length)], antal = Math.floor({ mat: slump(4, 9), alien: slump(1, 4), sak: slump(2, 6) }[sort]);
-  return { typ, antal, fatt: 0, lon: antal * (sort === 'sak' ? LON.sak * PRISER[typ] : LON[sort]) };
+  if (!Object.values(val).some(l => l.length)) val.alien = ['slime'];
+  const delar = [], r = Math.random(), sorter = r < 0.25 ? 1 : r < 0.75 ? 2 : 3;
+  const antal = sorter > 1 ? { mat: [3, 7], alien: [1, 3], sak: [2, 5] } : { mat: [4, 9], alien: [1, 4], sak: [2, 6] };
+  while (delar.length < sorter) {
+    let kvar = Object.keys(val).filter(k => val[k].length);
+    if (!kvar.length) break;
+    const nya = kvar.filter(k => !delar.some(d => d.sort === k));   // helst olika slags saker, till exempel svamp och skugga
+    if (nya.length) kvar = nya;
+    const sort = kvar[Math.floor(Math.random() * kvar.length)], typ = val[sort].splice(Math.floor(Math.random() * val[sort].length), 1)[0], n = Math.floor(slump(...antal[sort]));
+    delar.push({ sort, typ, antal: n, fatt: 0, lon: n * (sort === 'sak' ? LON.sak * PRISER[typ] : LON[sort]) });
+  }
+  return { delar, kvar: ANTONTID };
 }
 function behoverNagot() {
-  if (Math.random() >= CHANS_BEHOVER) return antonSager(NEJ[Math.floor(Math.random() * NEJ.length)], 'nej');
+  if (Math.random() >= CHANS_BEHOVER) {
+    dator.vanta = VANTA_NEJ;
+    antonSager(NEJ[Math.floor(Math.random() * NEJ.length)], 'nej');
+    huvudval();
+    return spara();
+  }
   const b = dator.bestallning = nyBestallning();
-  antonSager('Ja, tack! Jag behöver {n} × {m}. Lägg dem i hotbaren och ring mig igen, så får du bra betalt!', 'ja', b.antal, sakNamn(b.typ));
+  antonSager('Ja, tack! Jag behöver {m}. Du har 10 minuter på dig! Lägg allt i hotbaren och ring mig igen, så får du bra betalt!', 'ja', 0, saknas(b));
   melodi([523, 659, 784]);
   huvudval();
+  spara();
+}
+// Tiden går medan du spelar, men inte när du pausar eller pratar med MR. Anton
+function uppdateraBestallning(dt) {
+  dator.vanta = Math.max(0, dator.vanta - dt);
+  const b = dator.bestallning;
+  if (!b || dator.samtal) return;
+  const fore = b.kvar;
+  b.kvar -= dt;
+  if (fore > 60 && b.kvar <= 60) { prata('Bara en minut kvar att hjälpa MR. Anton!', 5); melodi([880, 880, 880]); }
+  if (b.kvar > 0) return;
+  const lon = b.delar.reduce((n, d) => n + Math.floor(d.lon * d.fatt / d.antal), 0);   // det du hann skicka får du betalt för
+  dator.bestallning = null;
+  dator.vanta = VANTA_KLAR;
+  pengar += lon;
+  prata(lon ? T('Tiden är slut! MR. Anton ger dig {n} ystron för det du hann skicka.', lon) : 'Tiden är slut! Du kan fråga MR. Anton igen om 10 minuter.', 7);
+  melodi([440, 370, 294]);
+  visaUppdrag();
   spara();
 }
 function oppnaStora() { for (const f of falten) if (f.s > 1) sattNiva(f, 1); }   // presenten: två stora magnetfält
@@ -277,36 +315,47 @@ function oppnaStora() { for (const f of falten) if (f.s > 1) sattNiva(f, 1); }  
 }
 function skickaTillAnton() {
   const b = dator.bestallning, fore = vald;
-  while (b.fatt < b.antal && antalIHotbar(b.typ)) {
-    if (ALIENSORTER[b.typ]) {                                 // aliens finns också på riktigt, så de flyttar till honom
-      const a = aliens.find(x => x.sortnamn === b.typ && (x.lage === 'hotbar' || x.lage === 'sugs'));
+  for (const d of b.delar) while (d.fatt < d.antal && antalIHotbar(d.typ)) {
+    if (ALIENSORTER[d.typ]) {                                 // aliens finns också på riktigt, så de flyttar till honom
+      const a = aliens.find(x => x.sortnamn === d.typ && (x.lage === 'hotbar' || x.lage === 'sugs'));
       if (a) taBortAlien(a);
     }
-    vald = hotbar.findIndex(r => r.typ === b.typ);
+    vald = hotbar.findIndex(r => r.typ === d.typ);
     taUrHotbar();
-    b.fatt++;
+    d.fatt++;
   }
   if (hotbar[fore].antal) vald = fore;
   ritaHotbar();
-  if (b.fatt < b.antal) antonSager('Tack! Nu saknas bara {n} × {m}.', 'ja', b.antal - b.fatt, sakNamn(b.typ));
+  const lon = b.delar.reduce((n, d) => n + d.lon, 0);
+  if (saknas(b)) antonSager('Tack! Nu saknas bara {m}. Skynda dig!', 'ja', 0, saknas(b));
   else {
-    pengar += b.lon;
+    pengar += lon;
     dator.bestallning = null;
+    dator.vanta = VANTA_KLAR;
     const kvar = 3 - ++antonHjalpt;                           // tredje gången får man de stora magnetfälten
     if (kvar === 0) oppnaStora();
     else for (const f of falten) if (f.s > 1) ritaSkylt(f);
     antonSager(kvar > 1 ? 'Tack så mycket! Här får du {n} ystron. Hjälp mig två gånger till, så får du två stora magnetfält!'
       : kvar === 1 ? 'Tack så mycket! Här får du {n} ystron. Hjälp mig en gång till, så får du två stora magnetfält!'
       : kvar === 0 ? 'Nu har du hjälpt mig 3 gånger! Här får du {n} ystron och två stora magnetfält. De finns utanför labbet. Gå till höger när du kommer ut!'
-      : 'Tack så mycket, det var precis vad jag behövde! Här får du {n} ystron.', 'tack', b.lon);
+      : 'Tack så mycket, det var precis vad jag behövde! Här får du {n} ystron.', 'tack', lon);
     melodi([523, 659, 784, 1047, 1319]);
   }
   huvudval();
   visaUppdrag();
   spara();
 }
-const bestallningstext = () => dator.bestallning ? `<br><small>📞 ${T('MR. Anton')}: ${sakNamn(dator.bestallning.typ)} <span dir="ltr">${dator.bestallning.fatt}/${dator.bestallning.antal}</span></small>` : '';
-function aterstallBestallning(b) { dator.bestallning = b && (MATSORTER[b.typ] || ALIENSORTER[b.typ]) ? { ...b } : null; }
+const klockslag = s => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
+function bestallningstext() {                                 // listan och tiden uppe till vänster
+  const b = dator.bestallning;
+  if (!b) return '';
+  return `<br><small>📞 ${T('MR. Anton')} <b class="${b.kvar <= 60 ? 'brattom' : ''}" dir="ltr">⏱ ${klockslag(b.kvar)}</b>${b.delar.map(d => `<br>${d.fatt < d.antal ? '▫️' : '✅'} ${sakNamn(d.typ)} <span dir="ltr">${d.fatt}/${d.antal}</span>`).join('')}</small>`;
+}
+function aterstallBestallning(b, vanta = 0) {
+  dator.vanta = vanta;
+  const delar = b ? (b.delar || [b]).filter(d => MATSORTER[d.typ] || ALIENSORTER[d.typ]).map(d => ({ ...d })) : [];   // förut var det bara en sort
+  dator.bestallning = delar.some(d => d.fatt < d.antal) ? { delar, kvar: b.kvar || ANTONTID } : null;
+}
 
 // Körs varje bild medan man pratar
 const samtalP = new THREE.Vector3(), samtalM = new THREE.Vector3(), samtalK = new THREE.Object3D();
@@ -330,7 +379,7 @@ function uppdateraSamtal(dt, tid) {
     if (s.ringer > 0) return;
     $('samtal').style.display = 'block';
     dator.bild.map = dator.figur.mal.texture;
-    if (dator.bestallning) antonSager('Jag väntar fortfarande på {n} × {m}.', 'hej', dator.bestallning.antal - dator.bestallning.fatt, sakNamn(dator.bestallning.typ));
+    if (dator.bestallning) antonSager('Jag väntar fortfarande på {m}. Tid kvar: {n} min.', 'hej', Math.ceil(dator.bestallning.kvar / 60), saknas(dator.bestallning));
     else antonSager(HEJ[Math.floor(Math.random() * HEJ.length)], 'hej');
     huvudval();
     melodi([784, 988]);

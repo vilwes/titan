@@ -29,7 +29,7 @@ function spara() {
     hotbar: hotbar.map(r => [r.typ, r.antal]), vald,
     pengar,                                           // salj.js
     labb: sparaForskning(),                           // experimenten (experiment.js)
-    anton: dator.bestallning, hjalpt: antonHjalpt,    // det som MR. Anton behöver och hur många gånger du har hjälpt honom (dator.js)
+    anton: dator.bestallning, antonVanta: dator.vanta, hjalpt: antonHjalpt,    // det som MR. Anton behöver och hur många gånger du har hjälpt honom (dator.js)
     forrad: sparaForrad(),                            // förrådet och robotarna (forrad.js)
     saker: sparaSaker(),                              // mat och saker som ligger på marken
     bok: hittade, falten: falten.map(f => f.niva), morka: falten.map(f => f.mork),
@@ -81,7 +81,7 @@ function aterstall(d) {
   ritaHotbar();
   aterstallBok(d);
   aterstallForskning(d && d.labb);
-  aterstallBestallning(d && d.anton);
+  aterstallBestallning(d && d.anton, d && d.antonVanta || 0);
   pengar = d && d.pengar >= 0 ? d.pengar : STARTPENGAR;
   startat = true;
   if (d) { visaUppdrag(); prata('Välkommen tillbaka!', 4); } else nastaTraning();
@@ -323,7 +323,7 @@ const REGLER = [
   ['Hunger', 'Efter 5 minuter utan mat blir en alien lite ledsen och hungrig. Efter 12 minuter blir den sur och springer runt. Mata en ledsen alien så blir den glad. En sur alien måste du mata två gånger. Glada aliens är mätta och äter inte. Titta på en alien så ser du hur den mår. Blob blir aldrig hungrig.'],
   ['Dag och natt', 'Dagen och natten är 10 minuter var. På natten kommer nattaliens som knuffas, men de håller sig borta från lampor och från basen.'],
   ['Rymdskeppet', 'Gå in i rymdskeppet och tryck F vid sängen för att sova till natten eller morgonen.'],
-  ['Ring MR. Anton', 'Gå till datorn i rymdskeppet och tryck F. Fråga hur man gör, fråga om Titan eller fråga om MR. Anton behöver något. Hjälper du honom så får du ystron.'],
+  ['Ring MR. Anton', 'Gå till datorn i rymdskeppet och tryck F. Fråga hur man gör, fråga om Titan eller fråga om MR. Anton behöver något. Hjälper du honom så får du ystron. Han kan vilja ha flera olika saker, och du har 10 minuter på dig. Säger han nej får du vänta 8 minuter innan du kan fråga igen. När du har hjälpt honom får du vänta 10 minuter.'],
   ['Stora magnetfält', 'Hjälp MR. Anton 3 gånger, så får du två stora magnetfält. De finns utanför labbet. Gå till höger när du kommer ut och följ skyltarna.'],
   ['Spara', 'Spelet sparar sig självt. Du har 20 sparplatser i huvudmenyn.'],
 ];
