@@ -46,118 +46,102 @@ function lim(till, mat, delar, x = 0, y = 0, z = 0) {         // delar: [geometr
 }
 function led(till, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); till.add(g); return g; }   // något som kan vridas
 
-// ---------- MR. Anton ----------
+// ---------- MR. Anton: en tecknad rymdbonde med stort huvud, hatt och halsduk ----------
 function byggAnton(spegling) {
-  const g = new THREE.Group();
-  const tyg = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMap: spegling, envMapIntensity: 0.5 });
-  const hud = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, envMap: spegling, envMapIntensity: 0.45 });
-  const metall = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.85, envMap: spegling });
-  const plast = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, envMap: spegling, envMapIntensity: 0.6 });
-  const VIT = fargton(0xe9e5dc), ORANGE = fargton(0xe8701c), MORK = fargton(0x343b44), SMUTS = fargton(0x8a664f), t = new THREE.Color();
-  const flack = (x, y, z) => brus((x + z * 0.6) * 4 + 3, (y + z * 0.5) * 4 + 3, 64, 64);
-  const veck = (x, y, z, hur) => hur * 0.006 * Math.sin(y * 105 + 3 * Math.sin(x * 14 + z * 9) + 4 * flack(x, y, z));
+  const g = new THREE.Group(), t = new THREE.Color();
+  const matt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, envMap: spegling, envMapIntensity: 0.45 });
+  const hud = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, envMap: spegling, envMapIntensity: 0.45 });
+  const blank = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, envMap: spegling });
+  const metall = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.8, envMap: spegling });
+  const HUD = fargton(0xe3a276), ROD = fargton(0xd9694a), SKJORTA = fargton(0xf3e2bd), VAST = fargton(0x1f9c94), VASTMORK = fargton(0x12686b), BYXA = fargton(0x3d4a7d), LADER = fargton(0x7a4526), SULA = fargton(0x3a2318), HANDSKE = fargton(0xf0a02c), HAR = fargton(0x7c351a), HARLJUS = fargton(0xb85a2a), HATT = fargton(0xb9793f), HATTLJUS = fargton(0xd69a58);
+  const X = Math.PI / 2, toppljus = (y, a, b) => 0.84 + 0.2 * mjuk(a, b, y);      // lite ljusare högst upp, som målat
 
-  // Rymddräkten: kropp, ben och stövlar
-  const bal = [agg([0, 1.3, 0], [0.205, 0.2, 0.145]), agg([0, 1.1, 0.008], [0.172, 0.2, 0.135]), agg([0, 0.94, -0.005], [0.175, 0.13, 0.14]), kapsel([-0.15, 1.395, -0.01], [0.15, 1.395, -0.01], 0.075)];
-  const ben = [-1, 1].map(s => [kapsel([s * 0.095, 0.9, 0], [s * 0.115, 0.5, 0.015], 0.103, 0.078), kapsel([s * 0.115, 0.5, 0.015], [s * 0.125, 0.16, -0.01], 0.08, 0.072)]);
-  const stovlar = [-1, 1].map(s => [kapsel([s * 0.125, 0.25, -0.012], [s * 0.126, 0.09, -0.01], 0.082, 0.076), agg([s * 0.132, 0.065, 0.055], [0.068, 0.062, 0.135])]);
-  const kropp = (x, y, z) => {
-    let d = 9, b = 9;
-    for (let i = 0; i < bal.length; i++) d = ihop(d, bal[i](x, y, z), 0.07);
-    for (let i = 0; i < 2; i++) b = Math.min(b, ihop(ben[i][0](x, y, z), ben[i][1](x, y, z), 0.03));
-    d = ihop(d, b, 0.035) + veck(x, y, z, 0.35 + Math.exp(-(((y - 0.5) / 0.09) ** 2)) + 0.9 * Math.exp(-(((y - 0.86) / 0.07) ** 2)) + 0.5 * Math.exp(-(((y - 1.08) / 0.07) ** 2)));
-    if (y < 0.4) for (let i = 0; i < 2; i++) d = ihop(d, Math.max(ihop(stovlar[i][0](x, y, z), stovlar[i][1](x, y, z), 0.05), 0.012 - y), 0.012);
+  // Kroppen: runda byxor, stora stövlar och skjorta
+  const mage = agg([0, 0.92, 0], [0.198, 0.25, 0.155]), hoft = agg([0, 0.67, 0], [0.18, 0.12, 0.148]);
+  const bal = (x, y, z) => ihop(mage(x, y, z), hoft(x, y, z), 0.08);
+  const ben = [-1, 1].map(s => kapsel([s * 0.092, 0.62, 0], [s * 0.112, 0.28, 0], 0.092, 0.084));
+  const stovlar = [-1, 1].map(s => [kapsel([s * 0.114, 0.29, 0], [s * 0.116, 0.1, 0], 0.1, 0.088), agg([s * 0.122, 0.07, 0.06], [0.09, 0.085, 0.15])]);
+  g.add(new THREE.Mesh(gjut((x, y, z) => {
+    let d = ihop(bal(x, y, z), Math.min(ben[0](x, y, z), ben[1](x, y, z)), 0.04);
+    if (y < 0.5) for (let i = 0; i < 2; i++) d = Math.min(d, Math.max(ihop(stovlar[i][0](x, y, z), stovlar[i][1](x, y, z), 0.05), 0.012 - y, y - 0.33));
     return d;
-  };
-  g.add(new THREE.Mesh(gjut(kropp, [-0.3, -0.01, -0.22], [0.3, 1.52, 0.24], 0.0145, (x, y, z) => {
-    if (y < 0.03) return t.copy(MORK).multiplyScalar(0.6);
-    if (y < 0.235) t.copy(MORK);
-    else if (y < 0.262 || (Math.abs(x) > 0.168 && y < 0.95) || (y > 1.335 && y < 1.365)) t.copy(ORANGE);
-    else t.copy(VIT);
-    return t.multiplyScalar(0.86 + 0.2 * flack(x, y, z)).lerp(SMUTS, 0.55 * (1 - mjuk(0, 0.75, y)) * flack(y, x, z));   // dammig längst ner
-  }), tyg));
-  lim(g, plast, [[new THREE.BoxGeometry(0.34, 0.5, 0.17), 0xd8d5cc, 0, 1.2, -0.2], [new THREE.BoxGeometry(0.3, 0.1, 0.19), 0x343b44, 0, 1.38, -0.2], [cyl(0.05, 0.05, 0.42), 0xe8701c, -0.1, 1.2, -0.3], [cyl(0.05, 0.05, 0.42), 0xe8701c, 0.1, 1.2, -0.3],
-    [new THREE.BoxGeometry(0.2, 0.105, 0.045), 0x4a525c, 0, 1.13, 0.143], [new THREE.BoxGeometry(0.075, 0.05, 0.01), 0x0d2b33, -0.045, 1.14, 0.168],
-    ...[[0.02, 1.155, 0xd83a2a], [0.05, 1.155, 0xf2b52c], [0.08, 1.155, 0x3fbf6a], [0.02, 1.115, 0xdddddd], [0.05, 1.115, 0xdddddd], [0.08, 1.115, 0xdddddd]].map(([x, y, f]) => [cyl(0.009, 0.009, 0.014, 12).rotateX(Math.PI / 2), f, x, y, 0.168]),
-    ...[-1, 1].map(s => [slang([[s * 0.06, 1.44, -0.16], [s * 0.15, 1.475, -0.02], [s * 0.125, 1.3, 0.13], [s * 0.075, 1.17, 0.142]], 0.015), 0x343b44])]);
-  lim(g, metall, [[ring(0.128, 0.02).rotateX(Math.PI / 2), 0xc9ced3, 0, 1.482], [ring(0.135, 0.012).rotateX(Math.PI / 2), 0xe8701c, 0, 1.508], ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => [new THREE.SphereGeometry(0.008, 8, 6), 0x8a9097, Math.cos(i * 0.785) * 0.147, 1.484, Math.sin(i * 0.785) * 0.147])]);
-  const namn = textskylt('MR. Anton', 0.17, '#39424c', '#ffffff');
-  namn.position.set(0, 1.255, 0.157);
-  namn.rotation.x = -0.1;
+  }, [-0.25, -0.01, -0.2], [0.25, 1.2, 0.24], 0.0135, (x, y) => t.copy(y < 0.045 ? SULA : y < 0.332 ? LADER : y < 0.67 ? BYXA : SKJORTA).multiplyScalar(toppljus(y, 0, 1))), matt));
+  // Västen är öppen framtill
+  g.add(new THREE.Mesh(gjut((x, y, z) => {
+    const oppen = z > 0 ? 0.035 + 0.24 * Math.max(0, y - 0.8) - Math.abs(x) : -1;
+    return -ihop(-(bal(x, y, z) - 0.02), -Math.max(oppen, 0.7 - y, y - 1.13), 0.014);
+  }, [-0.25, 0.66, -0.2], [0.25, 1.17, 0.2], 0.0115, (x, y, z) => t.copy(VAST).lerp(VASTMORK, 0.7 * (1 - mjuk(0.7, 0.8, y))).multiplyScalar(toppljus(y, 0.6, 1.1))), matt));
+  lim(g, matt, [[ring(1, 0.14).scale(0.188, 0.155, 0.16).rotateX(X), 0x5a3018, 0, 0.675], ...[-1, 1].map(s => [ring(0.096, 0.016).rotateX(X), 0x9a5c34, s * 0.114, 0.33]),
+    ...[-1, 1].map(s => [new THREE.BoxGeometry(0.075, 0.07, 0.03), 0x178078, s * 0.115, 0.79, 0.142]),
+    ...[0, 1, 2].map(i => [new THREE.SphereGeometry(0.011, 12, 8), 0xa86a3a, 0, 0.78 + i * 0.08, 0.139 + [0.004, 0.018, 0.02][i]]),
+    [new THREE.BoxGeometry(0.28, 0.36, 0.13), 0xe9e2d2, 0, 0.95, -0.21], [new THREE.BoxGeometry(0.24, 0.07, 0.14), 0xe8622c, 0, 1.06, -0.215]]);
+  lim(g, blank, [-1, 1].map(s => [korv(0.055, 0.22), 0x35c9c0, s * 0.085, 0.95, -0.3]));                 // tankarna på ryggen
+  lim(g, metall, [[new THREE.BoxGeometry(0.085, 0.062, 0.02), 0xf2c14a, 0, 0.675, 0.176], [new THREE.BoxGeometry(0.045, 0.028, 0.02), 0x7a4a1c, 0, 0.675, 0.181]]);
+  const namn = textskylt('MR. Anton', 0.125, '#fff3d6', '#5a3018');
+  namn.position.set(0.118, 0.925, 0.158);
+  namn.rotation.y = 0.5;
   g.add(namn);
+  // Halsduken med en flik framtill
+  const duk = [agg([0, 1.175, 0.005], [0.155, 0.055, 0.14]), agg([0, 1.14, 0.075], [0.115, 0.055, 0.09]), kapsel([0, 1.13, 0.13], [0.01, 1.0, 0.178], 0.055, 0.008)];
+  g.add(new THREE.Mesh(gjut((x, y, z) => ihop(ihop(duk[0](x, y, z), duk[1](x, y, z), 0.03), duk[2](x, y, z), 0.03) + 0.0025 * Math.sin(y * 85 + x * 22 + z * 10), [-0.18, 0.97, -0.16], [0.18, 1.25, 0.25], 0.0105, (x, y) => t.setHex(0xee5a2c).multiplyScalar(toppljus(y, 1, 1.2))), matt));
 
-  // En arm med handske. Den andra armen är en spegelbild
-  const arm = [kapsel([0, 0, 0], [0.008, -0.27, -0.01], 0.077, 0.06), kapsel([0.008, -0.27, -0.01], [0, -0.5, 0.02], 0.062, 0.05)];
-  const hand = [block([0, -0.622, 0.022], [0.043, 0.05, 0.019], 0.018), kapsel([0, -0.53, 0.02], [0, -0.6, 0.022], 0.034, 0.03)];
-  const fingrar = [[-0.033, 0.06, 0.0105], [-0.0115, 0.076, 0.0118], [0.0115, 0.08, 0.012], [0.033, 0.07, 0.0115]].map(([x, l, r]) => { const m = [x * 1.2, -0.668 - l * 0.55, 0.03]; return [kapsel([x, -0.655, 0.022], m, r * 1.1, r), kapsel(m, [x * 1.28, -0.668 - l, 0.045], r, r * 0.85)]; });
-  const tumme = [kapsel([0.025, -0.585, 0.028], [0.066, -0.625, 0.045], 0.019, 0.015), kapsel([0.066, -0.625, 0.045], [0.078, -0.67, 0.05], 0.014, 0.011)];
-  const armform = (x, y, z) => {
-    let d = ihop(arm[0](x, y, z), arm[1](x, y, z), 0.02) + veck(x, y, z, 0.3 + Math.exp(-(((y + 0.27) / 0.07) ** 2)));
-    if (y > -0.44) return d;
-    let f = 9;
-    for (let i = 0; i < 4; i++) f = Math.min(f, ihop(fingrar[i][0](x, y, z), fingrar[i][1](x, y, z), 0.006));
-    const h = ihop(ihop(ihop(hand[0](x, y, z), hand[1](x, y, z), 0.03), f, 0.012), ihop(tumme[0](x, y, z), tumme[1](x, y, z), 0.008), 0.022);
-    return Math.min(ihop(d, h, 0.01), Math.max(Math.hypot(x, z - 0.02) - 0.06, Math.abs(y + 0.515) - 0.022));
-  };
-  const armgeo = gjut(armform, [-0.1, -0.78, -0.1], [0.11, 0.09, 0.1], 0.0076, (x, y, z) => {
-    t.copy(y < -0.685 ? ORANGE : y < -0.54 ? MORK : y < -0.49 || (y < -0.13 && y > -0.155) ? ORANGE : VIT);
-    if (y < -0.54) t.multiplyScalar(1.15);
-    return t.multiplyScalar(0.86 + 0.2 * flack(x, y, z));
+  // En arm med uppkavlad ärm och stor handske. Den andra armen är en spegelbild
+  const arm = kapsel([0, -0.01, 0], [0.012, -0.2, 0], 0.074, 0.066), under = kapsel([0.012, -0.2, 0], [0.005, -0.38, 0.01], 0.046, 0.042);
+  const handske = [agg([0, -0.47, 0.015], [0.066, 0.07, 0.045]), ...[-0.042, 0, 0.042].map(x => kapsel([x * 0.9, -0.5, 0.018], [x * 1.25, -0.575 + Math.abs(x) * 0.3, 0.032], 0.025, 0.022)), kapsel([0.045, -0.45, 0.025], [0.092, -0.5, 0.045], 0.024, 0.02)];
+  const armgeo = gjut((x, y, z) => {
+    const d = Math.min(Math.max(arm(x, y, z), -0.215 - y), under(x, y, z));
+    if (y > -0.36) return d;
+    let h = handske[0](x, y, z);
+    for (let i = 1; i < 5; i++) h = ihop(h, handske[i](x, y, z), 0.014);
+    return Math.min(d, h);
+  }, [-0.1, -0.63, -0.1], [0.14, 0.09, 0.1], 0.0088, (x, y) => t.copy(y > -0.218 ? SKJORTA : y > -0.4 ? HUD : HANDSKE).multiplyScalar(0.98));
+  const armar = [-1, 1].map(s => {
+    const a = led(g, s * 0.205, 1.05, 0), m = new THREE.Mesh(armgeo, matt);
+    m.scale.x = s;
+    a.add(m);
+    lim(a, matt, [[ring(0.058, 0.02).rotateX(X), 0xe2cb9c, s * 0.012, -0.205], [cyl(0.056, 0.066, 0.06), 0xc97a1c, s * 0.004, -0.405, 0.01]]);
+    return a;
   });
-  const armar = [-1, 1].map(s => { const a = led(g, s * 0.215, 1.4, -0.005), m = new THREE.Mesh(armgeo, tyg); m.scale.x = s; a.add(m); return a; });
 
-  // Huvudet: ansikte, öron och hals i ett stycke
-  const huvud = led(g, 0, 1.655, 0), HUD = fargton(0xd89b76), ROD = fargton(0xc9694f), LAPP = fargton(0xa9564a), STUBB = fargton(0x8f6a58);
-  const skalle = agg([0, 0.035, -0.015], [0.083, 0.103, 0.1]), kak = agg([0, -0.045, 0.013], [0.066, 0.073, 0.073]);
-  const mjuka = [[agg([0, -0.1, 0.055], [0.027, 0.02, 0.022]), 0.035], ...[-1, 1].flatMap(s => [[agg([s * 0.044, -0.02, 0.055], [0.027, 0.024, 0.024]), 0.03], [kapsel([s * 0.014, 0.041, 0.083], [s * 0.05, 0.043, 0.067], 0.0095, 0.008), 0.018]]), [kapsel([0, -0.08, -0.015], [0, -0.2, -0.02], 0.052, 0.056), 0.035]];
-  const nasa = [kapsel([0, 0.032, 0.083], [0, -0.014, 0.108], 0.0085, 0.0135), agg([-0.0115, -0.02, 0.099], [0.0085, 0.008, 0.011]), agg([0.0115, -0.02, 0.099], [0.0085, 0.008, 0.011])];
-  const lappar = [kapsel([-0.021, -0.061, 0.08], [0.021, -0.061, 0.08], 0.0065), kapsel([-0.017, -0.073, 0.079], [0.017, -0.073, 0.079], 0.0078)];
-  const ogonlock = (x, y, z) => { const a = Math.abs(x) - 0.033, b = y - 0.02, c = z - 0.079, d = Math.sqrt(a * a + b * b + c * c) - 0.0172; return Math.max(d, 0.0062 - (b > 0 ? b : -b * 0.85)); };
-  const ansikte = (x, y, z) => {
-    let d = ihop(skalle(x, y, z), kak(x, y, z), 0.05);
-    for (let i = 0; i < mjuka.length; i++) d = ihop(d, mjuka[i][0](x, y, z), mjuka[i][1]);
-    if (d > 0.05) return d;
-    d = ihop(d, Math.min(nasa[0](x, y, z), ihop(nasa[1](x, y, z), nasa[2](x, y, z), 0.004)), 0.014);
-    const sida = Math.abs(x) - 0.033, grop = Math.sqrt(sida * sida + (y - 0.02) ** 2 + (z - 0.1) ** 2) - 0.0215;
-    d = ator(d, grop, 0.014);
-    d = ihop(d, ogonlock(x, y, z), 0.005);
-    d = ihop(d, Math.min(lappar[0](x, y, z), lappar[1](x, y, z)), 0.008);
-    const ox = Math.abs(x) - 0.085, ora = Math.sqrt((ox / 0.012) ** 2 + ((y - 0.002) / 0.031) ** 2 + ((z + 0.012) / 0.02) ** 2);   // öron med en grop i
-    return ihop(d, ator((ora - 1) * 0.012, Math.sqrt((ox - 0.011) ** 2 + (y - 0.002) ** 2 + (z + 0.007) ** 2) - 0.0105, 0.006), 0.009);
-  };
-  huvud.add(new THREE.Mesh(gjut(ansikte, [-0.105, -0.2, -0.125], [0.105, 0.15, 0.13], 0.0042, (x, y, z) => {
-    const kinder = Math.exp(-(((Math.abs(x) - 0.05) / 0.02) ** 2) - (((y + 0.022) / 0.02) ** 2)), nos = Math.exp(-((x / 0.016) ** 2) - (((y + 0.016) / 0.016) ** 2)), ora = mjuk(0.083, 0.092, Math.abs(x)) * (y > -0.05 ? 1 : 0);
-    t.copy(HUD).lerp(ROD, 0.38 * Math.max(kinder, nos, ora));
-    if (z > 0) t.lerp(STUBB, 0.35 * (1 - mjuk(-0.06, -0.025, y)) * mjuk(-0.13, -0.1, y));                   // lite skäggstubb
-    if (z > 0.07) t.lerp(LAPP, 0.75 * (1 - mjuk(0.007, 0.012, Math.abs(y + 0.067))) * (1 - mjuk(0.018, 0.026, Math.abs(x))));
-    return t.multiplyScalar(0.93 + 0.14 * brus((x + z) * 60 + 20, y * 60 + 20, 64, 64));
-  }, 0.018), hud));
-  const MORKHAR = fargton(0x3b2415), LJUSHAR = fargton(0x80573a), stra = v => 0.5 + 0.5 * Math.sin(v);
-  const hjassa = agg([0, 0.04, -0.018], [0.0925, 0.113, 0.11]), strimma = (x, y, z) => stra(Math.atan2(x + 0.03, z + 0.16) * 62 + 5 * brus(y * 12 + 9, z * 12 + 9, 64, 64));
-  huvud.add(new THREE.Mesh(gjut((x, y, z) => Math.max(hjassa(x, y, z) + 0.003 * strimma(x, y, z), -(y - 0.9 * z - 0.006 + 0.008 * Math.sin(x * 60)) * 0.7, -(y + 0.075) ), [-0.1, -0.09, -0.135], [0.1, 0.16, 0.1], 0.0046, (x, y, z) => t.copy(MORKHAR).lerp(LJUSHAR, 0.7 * strimma(x, y, z)), 0.01), hud));
-  const mustasch = [-1, 1].map(s => [kapsel([s * 0.005, -0.041, 0.0985], [s * 0.026, -0.049, 0.09], 0.0095, 0.0085), kapsel([s * 0.026, -0.049, 0.09], [s * 0.045, -0.056, 0.071], 0.0085, 0.0035)]);
-  const bryn = [-1, 1].map(s => kapsel([s * 0.017, 0.051, 0.0925], [s * 0.051, 0.054, 0.0735], 0.0055, 0.0035));
-  const harstra = (x, y) => stra(Math.abs(x) * 800 + y * 380);
-  huvud.add(new THREE.Mesh(gjut((x, y, z) => Math.min(ihop(mustasch[0][0](x, y, z), mustasch[0][1](x, y, z), 0.006), ihop(mustasch[1][0](x, y, z), mustasch[1][1](x, y, z), 0.006), bryn[0](x, y, z), bryn[1](x, y, z)) + 0.0014 * harstra(x, y), [-0.058, -0.07, 0.055], [0.058, 0.066, 0.118], 0.0026, (x, y) => t.copy(MORKHAR).lerp(LJUSHAR, 0.75 * harstra(x, y)), 0.008), hud));
-  const blank = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, envMap: spegling }), blund = [];
+  // Huvudet: stort och runt med potatisnäsa
+  const huvud = led(g, 0, 1.42, 0.01), skalle = agg([0, 0.01, 0], [0.2, 0.2, 0.185]), kak = agg([0, -0.1, 0.022], [0.165, 0.115, 0.145]), nasa = agg([0, -0.035, 0.2], [0.042, 0.036, 0.042]);
+  const oron = [-1, 1].map(s => agg([s * 0.205, -0.02, -0.005], [0.03, 0.052, 0.036]));
+  huvud.add(new THREE.Mesh(gjut((x, y, z) => ihop(ihop(ihop(skalle(x, y, z), kak(x, y, z), 0.07), nasa(x, y, z), 0.014), Math.min(oron[0](x, y, z), oron[1](x, y, z)), 0.015), [-0.25, -0.24, -0.2], [0.25, 0.22, 0.26], 0.0095, (x, y, z) => {
+    const kind = Math.exp(-(((Math.abs(x) - 0.125) / 0.035) ** 2) - (((y + 0.06) / 0.03) ** 2)) * (z > 0 ? 1 : 0), nos = Math.exp(-((x / 0.04) ** 2) - (((y + 0.035) / 0.035) ** 2)) * mjuk(0.19, 0.22, z);
+    return t.copy(HUD).lerp(ROD, 0.5 * Math.max(kind, nos, 0.6 * mjuk(0.2, 0.22, Math.abs(x))));
+  }, 0.03), hud));
+  // Håret i tjocka toffsar, den stora mustaschen och ögonbrynen
+  const har = agg([0, 0.01, -0.012], [0.217, 0.215, 0.2]), tofs = (x, y, z) => 0.5 + 0.5 * Math.sin(Math.atan2(x, z + 0.02) * 17);
+  huvud.add(new THREE.Mesh(gjut((x, y, z) => -ihop(-(har(x, y, z) + 0.016 * tofs(x, y, z)), -Math.max(z - 0.055 + 0.5 * Math.max(0, -y), -0.15 - y - 0.03 * tofs(x, y, z)), 0.02), [-0.24, -0.21, -0.24], [0.24, 0.24, 0.09], 0.0105, (x, y, z) => t.copy(HARLJUS).lerp(HAR, 0.25 + 0.7 * tofs(x, y, z))), matt));
+  const mustasch = [-1, 1].map(s => [kapsel([s * 0.014, -0.082, 0.19], [s * 0.078, -0.104, 0.172], 0.027, 0.027), kapsel([s * 0.078, -0.104, 0.172], [s * 0.142, -0.072, 0.135], 0.025, 0.007)]);
+  const bryn = [-1, 1].map(s => kapsel([s * 0.042, 0.1, 0.18], [s * 0.12, 0.084, 0.151], 0.0165, 0.0095));
+  const strimma = (x, y) => 0.5 + 0.5 * Math.sin(Math.abs(x) * 60 + y * 230);
+  huvud.add(new THREE.Mesh(gjut((x, y, z) => Math.min(ihop(mustasch[0][0](x, y, z), mustasch[0][1](x, y, z), 0.015), ihop(mustasch[1][0](x, y, z), mustasch[1][1](x, y, z), 0.015), bryn[0](x, y, z), bryn[1](x, y, z)) + 0.003 * strimma(x, y), [-0.16, -0.15, 0.1], [0.16, 0.12, 0.235], 0.0062, (x, y) => t.copy(HARLJUS).lerp(HAR, 0.2 + 0.6 * strimma(x, y))), matt));
+  // Stora tecknade ögon
+  const blund = [];
   for (const s of [-1, 1]) {
-    const oga = led(huvud, s * 0.033, 0.02, 0.079);
-    lim(oga, blank, [[new THREE.SphereGeometry(0.0152, 24, 18), 0xf3efe8], [new THREE.SphereGeometry(0.0079, 20, 12).scale(1, 1, 0.3), 0x3f7391, 0, 0, 0.0136], [new THREE.SphereGeometry(0.0038, 14, 10).scale(1, 1, 0.3), 0x08090b, 0, 0, 0.0154]]);
-    const lock = new THREE.Mesh(new THREE.SphereGeometry(0.0172, 20, 14), new THREE.MeshStandardMaterial({ color: 0xcc8f6c, roughness: 0.6 }));
+    const oga = led(huvud, s * 0.073, 0.016, 0.157), klot = (r, b, h, d) => new THREE.SphereGeometry(r, 28, 20).scale(b, h, d);
+    oga.rotation.y = s * 0.3;
+    lim(oga, blank, [[klot(0.046, 0.92, 1.15, 0.55), 0xfffaf0], [klot(0.031, 0.95, 1.15, 0.3), 0x1d7f86, -s * 0.006, -0.002, 0.018], [klot(0.0205, 0.95, 1.15, 0.3), 0x0b1216, -s * 0.007, -0.002, 0.0226], [klot(0.0075, 1, 1, 0.4), 0xffffff, 0.006, 0.015, 0.0275]]);
+    const lock = new THREE.Mesh(klot(0.05, 0.94, 1.15, 0.64), new THREE.MeshStandardMaterial({ color: 0xd8976c, roughness: 0.7 }));
     oga.add(lock);
     blund.push(lock);
   }
-  const mun = new THREE.Mesh(new THREE.SphereGeometry(0.015, 20, 12).scale(1.15, 0.62, 0.55), new THREE.MeshStandardMaterial({ color: 0x3a0d0d, roughness: 0.4 }));
-  mun.position.set(0, -0.067, 0.0815);
+  const mun = new THREE.Mesh(new THREE.SphereGeometry(0.034, 24, 14).scale(1.25, 0.8, 0.5), new THREE.MeshStandardMaterial({ color: 0x5c1616, roughness: 0.5 }));
+  mun.position.set(0, -0.152, 0.152);
   huvud.add(mun);
-  lim(huvud, metall, [...[-1, 1].flatMap(s => [[ring(0.0245, 0.0019), 0x4a4038, s * 0.034, 0.018, 0.108], [slang([[s * 0.058, 0.022, 0.106], [s * 0.088, 0.022, 0.07], [s * 0.096, 0.018, -0.005]], 0.0018), 0x4a4038]]), [slang([[-0.0105, 0.022, 0.108], [0, 0.027, 0.111], [0.0105, 0.022, 0.108]], 0.0018), 0x4a4038]]);
-  const glas = new THREE.MeshPhysicalMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.1, roughness: 0.03, envMap: spegling, envMapIntensity: 1.3, depthWrite: false });
-  for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.CircleGeometry(0.0235, 24), glas); l.position.set(s * 0.034, 0.018, 0.108); huvud.add(l); }
-  const hjalm = new THREE.Mesh(new THREE.SphereGeometry(0.195, 40, 28, 0, VARV, 0, 2.3), glas);
-  hjalm.position.y = 1.65;
-  g.add(hjalm);
+
+  // Hatten med uppvikta kanter, band och en liten blå blob som märke
+  const hatt = led(huvud, 0, 0.125, -0.012), kulle = [agg([0, 0.04, 0], [0.195, 0.19, 0.185]), agg([0, 0.255, 0.02], [0.045, 0.06, 0.16])];
+  hatt.rotation.x = -0.1;
+  hatt.add(new THREE.Mesh(gjut((x, y, z) => {
+    const r = Math.hypot(x, z * 0.96), bratte = -ihop(0.013 - Math.abs(y - 1.05 * x * x + 0.35 * z * z * (z > 0 ? 1 : 0.3)), 0.355 - r, 0.02);
+    return ihop(bratte, Math.max(ator(kulle[0](x, y, z), kulle[1](x, y, z), 0.05), -0.005 - y), 0.025);
+  }, [-0.39, -0.08, -0.4], [0.39, 0.25, 0.4], 0.0115, (x, y, z) => t.copy(HATT).lerp(HATTLJUS, mjuk(0.3, 0.33, Math.hypot(x, z * 0.96)) * 0.8 + 0.5 * mjuk(0.08, 0.2, y)), 0.04), matt));
+  lim(hatt, matt, [[cyl(0.19, 0.2, 0.045, 40).scale(1, 1, 0.955), 0x1b8a86, 0, 0.062]]);
+  lim(hatt, blank, [[new THREE.SphereGeometry(0.032, 20, 14).scale(1, 0.85, 0.7), 0x3f8dff, 0.075, 0.064, 0.178]]);
   g.scale.setScalar(1.06);
-  return { g, huvud, mun, armar, blund, munvila: 0.12 };
+  return { g, huvud, mun, armar, blund, munvila: 0.14 };
 }
 
 // ---------- Roboten 6-78 ----------

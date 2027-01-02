@@ -1,8 +1,8 @@
 // =====================================================
-//  SÄLJMASKINEN: står i basen. Skjut in saker som aliens har tappat i hålet, så får du pengar
+//  SÄLJMASKINEN: står i basen. Skjut in saker som aliens har tappat i hålet, så får du ystron (spelets pengar)
 // =====================================================
 const PRISER = { skuggbit: 30, vatten: 15, har: 15, slem: 10 };   // pengar för varje sak. Ändra gärna!
-const STARTPENGAR = 100;                                      // det man börjar med
+const STARTPENGAR = 500;                                      // det man börjar med
 const KOSTAR = { falt: 250, odling: 250, natt: 300, vaning: 200, uppgradering: 210, maskin: 100, bort: 15 };   // det som byggen kostar. Ändra gärna!
 let pengar = STARTPENGAR, sagtSalj = -1e9;
 const BUTIK = { x: -15, z: 24, vrid: Math.atan2(15, -20), b: 2.5, d: 1, hog: 4.2, halX: -0.95, halY: 1.75, halR: 0.95 };   // b och d = halva bredden och djupet
@@ -99,7 +99,7 @@ function saljMat(m, dt) {                                     // ger true om sak
   taBortMat(m);
   melodi([988, 1319]);
   visaPris(pris);
-  if (performance.now() - sagtSalj > 120000) prata('Såld! Skjut in fler saker så får du mer pengar.', 5);
+  if (performance.now() - sagtSalj > 120000) prata('Såld! Skjut in fler saker så får du mer ystron.', 5);
   sagtSalj = performance.now();
   visaUppdrag();
   return true;

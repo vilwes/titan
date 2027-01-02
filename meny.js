@@ -151,14 +151,14 @@ function borjaMeny(f, rubriktext, bred) {
   const rubrik = document.createElement('h2');
   rubrik.textContent = T(rubriktext);
   const kassa = document.createElement('p');
-  kassa.textContent = '💰 ' + T('Du har {n} pengar', pengar);
+  kassa.textContent = '💰 ' + T('Du har {n} ystron', pengar);
   ruta.append(rubrik, kassa);
   const val = (text, info, bild, gor, klass = '', fraga = false, kvar = false, pris = 0) => {
     const b = document.createElement('button'), nr = ruta.querySelectorAll('button').length + 1, ord = document.createElement('span'), titel = document.createElement('strong'), rad = document.createElement('small');
     const visa = t => { titel.textContent = `${nr}. ${t === '???' ? t : T(t)}`; };
     visa(text);
     const fattig = pris > pengar;
-    rad.textContent = info && T(fattig ? 'Du har inte råd än. Sälj saker så får du pengar.' : info);
+    rad.textContent = info && T(fattig ? 'Du har inte råd än. Sälj saker så får du ystron.' : info);
     ord.append(titel, rad);
     if (bild[0] === '#') b.innerHTML = `<img src="${foto(bild.slice(1))}" alt="">`;   // #svamp = fotot av en svamp
     else if (bild === '?') b.innerHTML = '<i>?</i>';
@@ -300,8 +300,8 @@ const REGLER = [
   ['Mörkt magnetfält', 'Nattol försvinner efter 1 minut i ljus. Tryck F vid ett färdigt magnetfält och lägg på ett nattäcke, så blir det mörkt och den stannar kvar.'],
   ['Mat', 'Sug upp mat och skjut den till dina aliens. Teleportare äter svampar, Dykare äter sjögräs från sjöns botten och Nattol äter malm som sticker ut från väggarna. Blob äter ingenting. Mätta aliens är inte rädda för dig.'],
   ['Saker aliens tappar', 'När en alien äter tappar den en sak. Nattol tappar skugga, Dykare tappar vatten och Teleportare tappar telos. Blob tappar slime var femte minut. Du kan suga upp sakerna och sälja dem.'],
-  ['Pengar', 'Du börjar med 100 pengar. Ett magnetfält eller en trädgård kostar 250, ett nattäcke 300, en övervåning 200, en uppgradering av trädgården 210 och en experimentmaskin 100. Att ta bort något kostar 15.'],
-  ['Sälj saker', 'I basen står en maskin med ett stort hål. Skjut in saker som aliens har tappat i hålet, så får du pengar. Skugga ger 30, vatten 15, telos 15 och slime 10.'],
+  ['Ystron', 'Du börjar med 500 ystron. Ett magnetfält eller en trädgård kostar 250, ett nattäcke 300, en övervåning 200, en uppgradering av trädgården 210 och en experimentmaskin 100. Att ta bort något kostar 15.'],
+  ['Sälj saker', 'I basen står en maskin med ett stort hål. Skjut in saker som aliens har tappat i hålet, så får du ystron. Skugga ger 30, vatten 15, telos 15 och slime 10.'],
   ['Experiment', 'Det finns två platser i labbet. Gå dit och tryck F för att bygga en experimentmaskin. Där kan du undersöka aliens, mat och saker som aliens har tappat. Sura aliens går inte att undersöka, så mata dem först. När du har undersökt 6 olika saker får du en nyckel.'],
   ['Trädgård', 'Tryck F vid en tom plats och välj trädgård. Välj sedan vad som ska växa: svamp, sjögräs eller malm. Du kan bara odla mat som du har hittat.'],
   ['Uppgradera trädgården', 'Det tar 8 minuter för maten att växa klart. Tryck F vid trädgården för att uppgradera den. Då kan den växa 2x snabbare och 2x mer.'],

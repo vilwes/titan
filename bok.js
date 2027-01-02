@@ -63,7 +63,7 @@ const SAKBOK = {
   skuggbit: {
     ar: 'En mörk liten låga som är alldeles tyst.',
     vem: 'Nattol, när den äter malm.',
-    tips: 'Skugga är den sak som ger mest pengar.',
+    tips: 'Skugga är den sak som ger mest ystron.',
   },
   vatten: {
     ar: 'En blank droppe. Det är bara vanligt vatten.',
@@ -178,7 +178,7 @@ function ritaBok() {
     bild.alt = '';
     ny('h2', sortnamn(sort), vanster);
     const platser = PLATSER.filter(p => p.sort === sort).map(p => T(p.namn)).join(' · ');
-    const rader = bokFlik === 'saker' ? [['Hur den är', T(s.ar)], ['Vem tappar den', T(s.vem)], ['Vad den är värd', T('{n} pengar', PRISER[sort])], ['Bra att veta', T(s.tips)]] : bokFlik === 'mat' ? [['Hur den är', T(s.ar)], ['Vem äter den', T(s.vem)], ['Var den växer', T(s.var)], ['Bra att veta', T(s.tips)]] : [['Hur den är', T(s.ar)], ['Vad den gör', T(s.gor)], ['Vad den äter', T(s.ater)], ['Vad den gillar', T(s.gillar)], ['Var den finns', s.var ? T(s.var) : platser]];
+    const rader = bokFlik === 'saker' ? [['Hur den är', T(s.ar)], ['Vem tappar den', T(s.vem)], ['Vad den är värd', T('{n} ystron', PRISER[sort])], ['Bra att veta', T(s.tips)]] : bokFlik === 'mat' ? [['Hur den är', T(s.ar)], ['Vem äter den', T(s.vem)], ['Var den växer', T(s.var)], ['Bra att veta', T(s.tips)]] : [['Hur den är', T(s.ar)], ['Vad den gör', T(s.gor)], ['Vad den äter', T(s.ater)], ['Vad den gillar', T(s.gillar)], ['Var den finns', s.var ? T(s.var) : platser]];
     for (const [rubrik, text] of rader) { ny('h3', T(rubrik), hoger); ny('p', text, hoger); }
   } else {
     ny('div', '?', vanster).className = 'okand';
