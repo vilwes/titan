@@ -29,7 +29,7 @@ function spara() {
     hotbar: hotbar.map(r => [r.typ, r.antal]), vald,
     pengar,                                           // salj.js
     labb: sparaForskning(),                           // experimenten (experiment.js)
-    saker: sparaSaker(),                              // det som aliens har tappat i magnetfälten
+    saker: sparaSaker(),                              // mat och saker som ligger på marken
     bok: hittade, falten: falten.map(f => f.niva), morka: falten.map(f => f.mork),
     odling: falten.map(f => f.odling && [f.odling, ...f.vaxter.map(s => +s.vaxt.toFixed(3))]),
     odlingUpp: falten.map(f => [+!!f.snabb, +!!f.mer]),         // 2x snabbare och 2x mer

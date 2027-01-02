@@ -385,8 +385,24 @@ function golvHojd(x, z, y) {
   return Math.max(g, skeppsgolv(x, z));
 }
 const iVagg = p => p.y < mark(p.x, p.z) && bergAvst(p.x, p.z) > 0;
+// Övervåningens golv är på riktigt: man kan inte suga, skjuta eller hoppa igenom det
+function golvEmellan(p, q) {
+  if ((p.y - VANING_Y) * (q.y - VANING_Y) >= 0) return false;
+  const k = (VANING_Y - p.y) / (q.y - p.y), x = p.x + (q.x - p.x) * k, z = p.z + (q.z - p.z) * k;
+  return falten.some(f => f.niva > 1 && Math.hypot(x - f.x, z - f.z) < GOLV2);
+}
+const forePos = new THREE.Vector3();
+function studsaGolv(p, fart, dt) {                            // något som flyger studsar mot taket, eller landar på golvet
+  forePos.copy(p).addScaledVector(fart, -dt);
+  if (!golvEmellan(forePos, p)) return;
+  const under = forePos.y < VANING_Y;
+  p.y = VANING_Y + (under ? -0.35 : 0.01);
+  fart.y *= -0.3;
+  if (under) ljud(150, 0.1, 'sine', 90);
+}
 // Är det berg mellan två punkter? Man kan inte suga genom väggar
 function vaggEmellan(p, q) {
+  if (golvEmellan(p, q)) return true;
   const steg = Math.ceil(p.distanceTo(q) / 1.5);
   for (let i = 1; i < steg; i++) {
     const k = i / steg, x = p.x + (q.x - p.x) * k, z = p.z + (q.z - p.z) * k;
@@ -893,7 +909,7 @@ function uppdateraOmgivning(dt, tid) {
 // ---------- Basen: de magiska magnetfälten ----------
 // Platserna där man kan bygga [x, z]. Den första är byggd från början.
 const TOMTER = [[0, 0], [-20, 0], [20, 0], [-20, -23], [0, -23], [20, -23]];
-const VANING_Y = 5.5, GOLV2 = 6.6;                            // övervåningens höjd och storlek
+const VANING_Y = 5.5, GOLV2 = 6.78;                           // övervåningens höjd och storlek
 const faltMat = new THREE.ShaderMaterial({                    // lyser starkare i kanterna, som en såpbubbla
   transparent: true, depthWrite: false, side: THREE.DoubleSide,
   uniforms: { puls: { value: 0 } },
@@ -902,7 +918,25 @@ const faltMat = new THREE.ShaderMaterial({                    // lyser starkare 
 });
 const turkos = new THREE.MeshBasicMaterial({ color: 0x7ff5e6 });
 const kantMat = new THREE.MeshBasicMaterial({ color: 0x7ff5e6, transparent: true, opacity: 0.8 });
-const golvMat = new THREE.MeshBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
+const golvMat = new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x16323c, shininess: 50, map: (() => {   // plattor av metall med lysande fogar
+  const y = ritaYta(256, (x, y) => {
+    const a = (x * 2) % 1, b = (y * 2) % 1, k = Math.min(a, 1 - a, b, 1 - b), ton = ((x * 2 | 0) + (y * 2 | 0)) % 2 ? 1 : 0.88;
+    if (k < 0.018) return [110, 235, 225];
+    if (k < 0.05) return [38, 62, 78];
+    const skruv = Math.hypot(Math.min(a, 1 - a) - 0.11, Math.min(b, 1 - b) - 0.11) < 0.022, n = (0.94 + 0.1 * Math.random()) * ton * (k < 0.065 ? 1.25 : 1);
+    return skruv ? [170, 190, 200] : [84 * n, 122 * n, 142 * n];
+  });
+  y.encoding = THREE.sRGBEncoding;
+  y.wrapS = y.wrapT = THREE.RepeatWrapping;
+  y.repeat.set(0.25, 0.25);
+  y.anisotropy = 4;
+  return y;
+})() });
+const golvForm = (() => {                                     // ett tjockt runt golv med hål för ljushissen
+  const f = new THREE.Shape().absarc(0, 0, GOLV2, 0, VARV), hal = new THREE.Path().absarc(5.2, 0, 1.25, 0, VARV, true);
+  f.holes.push(hal);
+  return new THREE.ExtrudeGeometry(f, { depth: 0.2, bevelEnabled: false, curveSegments: 48 }).rotateX(-Math.PI / 2).translate(0, -0.2, 0);
+})();
 const hissMat = new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
 
 const morkMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, map: (() => {   // en liten natthimmel
@@ -926,12 +960,15 @@ const falten = TOMTER.map(([x, z]) => {
   });
   const fot = new THREE.Mesh(new THREE.TorusGeometry(KUPOL + 0.1, 0.14, 8, 64).rotateX(Math.PI / 2), turkos);
   // Övervåningen: ett golv och en ljushiss
-  const golv = new THREE.Mesh(new THREE.CircleGeometry(GOLV2, 40).rotateX(-Math.PI / 2), golvMat);
+  const golv = new THREE.Mesh(golvForm, golvMat);
   const golvkant = new THREE.Mesh(new THREE.TorusGeometry(GOLV2, 0.09, 8, 56).rotateX(Math.PI / 2), turkos);
   golv.position.y = golvkant.position.y = VANING_Y;
   const hiss = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, VANING_Y, 20, 1, true), hissMat);
   hiss.position.set(5.2, VANING_Y / 2, 0);
-  ovan.add(golv, golvkant, hiss);
+  const lucka = new THREE.Mesh(new THREE.CircleGeometry(1.25, 28).rotateX(-Math.PI / 2), hissMat), luckring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.07, 8, 32).rotateX(Math.PI / 2), turkos);
+  lucka.position.set(5.2, VANING_Y, 0);
+  luckring.position.set(5.2, VANING_Y, 0);
+  ovan.add(golv, golvkant, hiss, lucka, luckring);
   hus.add(skal, fot, ovan);
   // Streckad kant som visar en tom plats
   for (let i = 0; i < 16; i++) {
@@ -1520,6 +1557,7 @@ function flygSkott(a, dt) {
   const p = a.g.position;
   a.ostoppbar -= dt;
   flyttaSkott(p, a.fart, dt);
+  studsaGolv(p, a.fart, dt);
   const maskin = saljTraff(p, a.fart, dt);
   if (maskin) { studsaButik(p, a.fart, dt); if (maskin.salj) prata('Aliens går inte att sälja!', 4); }
   a.g.rotation.x += dt * 9;
@@ -1655,10 +1693,11 @@ function uppdateraMat(dt) {
     }
     if (m.lage === 'skjuten') {
       flyttaSkott(p, m.fart, dt);
+      studsaGolv(p, m.fart, dt);
       if (saljMat(m, dt)) continue;                           // rakt in i säljmaskinen
       m.g.rotation.x += dt * 8;
       if (iVagg(p)) { m.fart.set(-m.fart.x * 0.3, Math.min(0, m.fart.y), -m.fart.z * 0.3); krockaVagg(p, 0, 0.5); }
-      const golv = Math.max(golvHojd(p.x, p.z, p.y), SJO_Y);
+      const golv = Math.max(golvHojd(p.x, p.z, p.y - 0.49), SJO_Y);   // bara det som är ovanför övervåningens golv landar där
       if (p.y <= golv + 0.05) {
         p.y = golv;
         m.lage = 'ligger';
@@ -1671,7 +1710,11 @@ function uppdateraMat(dt) {
     }
     const atare = aliens.find(a => a.sort.mat === m.typ && humor(a) && a.tp <= 0 && a.dyk <= 0 && (a.lage === 'fri' || a.lage === 'hemma') && mitt(a).distanceTo(p) < 1.1 + a.sort.storlek * 0.7);
     if (atare) { at(atare, m); continue; }
-    if (m.lage === 'ligger' && m.t > 180 && !(MATSORTER[m.typ].sak && m.falt && m.falt.niva > 0)) taBortMat(m);   // saker i magnetfälten ligger kvar
+    if (m.lage === 'ligger') {                                // ligger kvar tills någon tar den eller äter upp den
+      m.falt = falten.find(f => f.niva > 0 && Math.hypot(p.x - f.x, p.z - f.z) < KUPOL) || null;
+      if (m.vaning && !(m.falt && m.falt.niva > 1)) { m.lage = 'skjuten'; m.vaning = 0; m.fart.set(0, 0, 0); }   // övervåningen är borttagen, så den ramlar ner
+      m.g.visible = Math.hypot(p.x - kamera.position.x, p.z - kamera.position.z) < 130;   // ritas bara när du är i närheten
+    }
   }
   for (const h of [...hjartan]) {
     h.s.position.y += h.fart * dt;
@@ -2003,9 +2046,11 @@ function flyttaSpelare(dt) {
   krockaSkepp(s);
   krockaButik(s);                                             // säljmaskinen (salj.js)
   for (const f of falten) if (f.niva > 1 && s.y < VANING_Y - 0.1 && Math.hypot(s.x - f.x - 5.2, s.z - f.z) < 1.3) { s.vy = 7; s.paMarken = false; }   // ljushissen
+  const iHissen = falten.some(f => f.niva > 1 && Math.hypot(s.x - f.x - 5.2, s.z - f.z) < 1.3), underGolv = s.y < VANING_Y - 0.5 && !iHissen && falten.some(f => f.niva > 1 && Math.hypot(s.x - f.x, s.z - f.z) < GOLV2);
   const golv = Math.max(golvHojd(s.x, s.z, s.y), SJO_Y - 1.3);         // i djupt vatten flyter du med huvudet ovanför ytan
   s.vy -= I.gravitation * dt;
   s.y += s.vy * dt;
+  if (underGolv && s.y > VANING_Y - 2.15) { s.y = VANING_Y - 2.15; s.vy = Math.min(0, s.vy); }   // du slår i taket när du hoppar
   if (s.y <= golv || (s.paMarken && s.y - golv < 0.8)) { s.y = golv; s.vy = 0; s.paMarken = true; }
   else s.paMarken = false;
   if (s.y > GROTTA.golv + 1.3 && iGrottan(s)) { s.y = GROTTA.golv + 1.3; s.vy = Math.min(0, s.vy); }   // taket i grottan

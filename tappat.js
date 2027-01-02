@@ -27,15 +27,21 @@ const TAPPAR = { slime: 'slem', natt: 'skuggbit', bla: 'vatten', rosa: 'har' };
 }
 function tappa(a) {
   const hemma = a.lage === 'hemma', typ = TAPPAR[a.sortnamn], p = a.g.position;
-  const ligger = losMat.filter(m => MATSORTER[m.typ].sak);
-  if (hemma ? ligger.filter(m => m.falt === a.falt).length >= 24 : ligger.length >= 120) return;   // inte hur många som helst
+  if (hemma && losMat.filter(m => m.falt === a.falt && MATSORTER[m.typ].sak).length >= 24) return;   // inte hur många som helst
+  const vilda = hemma ? [] : losMat.filter(m => m.vild && m.lage === 'ligger');
+  if (vilda.length >= 80) taBortMat(vilda[0]);                // ute i kanjonerna försvinner den äldsta som vilda aliens har tappat
   const m = skapaMat(p.clone().setY(p.y + 0.9 * a.sort.storlek), 'skjuten', typ);
+  m.vild = !hemma;
   m.fart.set(slump(-1.6, 1.6), 4, slump(-1.6, 1.6));
   if (hemma) { m.fart.x += (a.falt.x - p.x) * 0.4; m.fart.z += (a.falt.z - p.z) * 0.4; }   // in mot mitten, så att den stannar i magnetfältet
   if (!langtBort(p) && Math.hypot(p.x - spelare.x, p.z - spelare.z) < 30) ljud(420, 0.12, 'sine', 210);
 }
-// Saker som ligger i magnetfälten sparas: [sort, plats, våning]
-const sparaSaker = () => losMat.filter(m => m.falt && m.falt.niva > 0 && MATSORTER[m.typ].sak).map(m => [m.typ, ...m.g.position.toArray().map(v => +v.toFixed(1)), falten.indexOf(m.falt), m.vaning]);
+// Allt som ligger på marken sparas, både mat och saker: [sort, plats, magnetfält (-1 = ute), våning, tappad av en vild alien]
+const sparaSaker = () => losMat.filter(m => m.lage !== 'sugs').map(m => [m.typ, ...m.g.position.toArray().map(v => +v.toFixed(1)), falten.indexOf(m.falt), m.vaning, +!!m.vild]);
 function laddaSaker(lista = []) {
-  for (const [typ, x, y, z, f, vaning] of lista) if (MATSORTER[typ]) Object.assign(skapaMat(new THREE.Vector3(x, y, z), 'ligger', typ), { falt: falten[f], vaning });
+  for (const [typ, x, y, z, f, vaning, vild] of lista) {
+    if (!MATSORTER[typ]) continue;
+    const golv = Math.max(golvHojd(x, z, y), SJO_Y);          // var den i luften så ramlar den ner
+    Object.assign(skapaMat(new THREE.Vector3(x, y, z), y > golv + 0.1 ? 'skjuten' : 'ligger', typ), { falt: falten[f] || null, vaning, vild: !!vild });
+  }
 }
