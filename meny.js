@@ -29,6 +29,7 @@ function spara() {
     hotbar: hotbar.map(r => [r.typ, r.antal]), vald,
     pengar,                                           // salj.js
     labb: sparaForskning(),                           // experimenten (experiment.js)
+    anton: dator.bestallning,                         // det som MR. Anton behöver (dator.js)
     saker: sparaSaker(),                              // mat och saker som ligger på marken
     bok: hittade, falten: falten.map(f => f.niva), morka: falten.map(f => f.mork),
     odling: falten.map(f => f.odling && [f.odling, ...f.vaxter.map(s => +s.vaxt.toFixed(3))]),
@@ -77,6 +78,7 @@ function aterstall(d) {
   ritaHotbar();
   aterstallBok(d);
   aterstallForskning(d && d.labb);
+  aterstallBestallning(d && d.anton);
   pengar = d && d.pengar >= 0 ? d.pengar : STARTPENGAR;
   startat = true;
   if (d) { visaUppdrag(); prata('Välkommen tillbaka!', 4); } else nastaTraning();
@@ -214,6 +216,7 @@ function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj va
   val.klar();
 }
 function stangFaltmeny(vidare = true) {                       // vidare = fortsätt spela direkt
+  slutaSamtal();                                              // om du pratar med MR. Anton (dator.js)
   faltmeny = null;
   $('faltmeny').style.display = 'none';
   if (document.activeElement) document.activeElement.blur();
@@ -308,6 +311,7 @@ const REGLER = [
   ['Hunger', 'Efter 5 minuter utan mat blir en alien lite ledsen och hungrig. Efter 12 minuter blir den sur och springer runt. Mata en ledsen alien så blir den glad. En sur alien måste du mata två gånger. Glada aliens är mätta och äter inte. Titta på en alien så ser du hur den mår. Blob blir aldrig hungrig.'],
   ['Dag och natt', 'Dagen och natten är 10 minuter var. På natten kommer nattaliens som knuffas, men de håller sig borta från lampor och från basen.'],
   ['Rymdskeppet', 'Gå in i rymdskeppet och tryck F vid sängen för att sova till natten eller morgonen.'],
+  ['Ring MR. Anton', 'Gå till datorn i rymdskeppet och tryck F. Fråga hur man gör, fråga om Titan eller fråga om MR. Anton behöver något. Hjälper du honom så får du ystron.'],
   ['Spara', 'Spelet sparar sig självt. Du har 20 sparplatser i huvudmenyn.'],
 ];
 function ritaHjalp() {
@@ -322,7 +326,7 @@ function bytSprak(nytt) {
   minne.skriv('sprak', nytt);
   document.documentElement.lang = nytt;
   const hall = HOGERSPRAK.includes(nytt) ? 'rtl' : 'ltr';
-  for (const id of ['meny', 'uppdrag', 'prat', 'tips', 'klocka', 'film', 'faltmeny', 'bok']) $(id).dir = hall;
+  for (const id of ['meny', 'uppdrag', 'prat', 'tips', 'klocka', 'film', 'faltmeny', 'samtal', 'bok']) $(id).dir = hall;
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
   ritaSenast();
   falten.forEach(ritaSkylt);

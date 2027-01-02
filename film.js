@@ -135,9 +135,8 @@ const RORELSER = {
 const nuvarande = (lista, t) => { let r = lista[0]; for (const rad of lista) if (rad[0] <= t) r = rad; return r; };
 const NYMIN = { bryn: 0, arg: 0, ett: 0, lock: 0, kisa: 0, smil: 0, sned: 0, oppen: 0, bred: 1, bx: 0, by: 0, luta: 0, framat: 0, upp: 0, vrid: 0, rulla: 0, hals: 0, h0: 0, h1: 0, h2: 0 };
 
-function spelaFigur(f, vilken, lista, dt, tid, talar) {       // flyttar figuren mjukt mot rätt min och rätt rörelse
-  let t = filmen.t;
-  if (filmen.nr === FILM.length - 1 && t > 5) t = 5 + (t - 5) % 8;   // sista repliken väntar på dig, så då börjar de om
+function spelaFigur(f, vilken, lista, dt, tid, talar, t = filmen.t) {   // flyttar figuren mjukt mot rätt min och rätt rörelse
+  if (filmen && filmen.nr === FILM.length - 1 && t > 5) t = 5 + (t - 5) % 8;   // sista repliken väntar på dig, så då börjar de om
   const [start, minnamn, namn] = nuvarande(lista, t), r = RORELSER[vilken][namn](t - start), m = MINER[minnamn], forsta = !f.min, k = forsta ? 1 : 1 - Math.exp(-dt * 10);
   const s = f.min || (f.min = { ...NYMIN }), blick = r.blick || m.blick, hu = r.huvud || [0, 0, 0];
   const mal = { ...NYMIN, bryn: m.bryn, arg: m.arg, ett: m.ett, lock: m.lock, kisa: m.kisa, smil: m.smil, sned: m.sned, oppen: m.oppen || 0, bred: m.bred || 1, bx: blick[0], by: blick[1], luta: r.luta || 0, framat: r.framat || 0, upp: r.upp || 0, rulla: r.rulla || 0, hals: r.hals || 0, h0: hu[0] + sv(tid * 1.3) * 0.02, h1: hu[1] + sv(tid * 0.8) * 0.05, h2: hu[2] };
@@ -173,7 +172,7 @@ function antonsAnsikte(f, s, m, r, prat, blinkar) {
   stallMun(f.tander, f.yta, mun, true);
   for (const n in f.armar[1].hander) { f.armar[1].hander[n].visible = n === (r.hand || 'oppen'); f.armar[0].hander[n].visible = n === 'oppen'; }
   // Solglasögonen: på i början, av när han hälsar och på igen i slutet
-  const sist = FILM.length - 1, { nr, t } = filmen, lage = nr < 1 || (nr === 1 && t < 0.75) || (nr === sist && t > 2.35) ? 'pa' : (nr === 1 && t < 1.25) || (nr === sist && t > 1.75) ? 'handen' : 'fickan';
+  const sist = FILM.length - 1, { nr, t } = filmen || { nr: 2, t: 0 }, lage = nr < 1 || (nr === 1 && t < 0.75) || (nr === sist && t > 2.35) ? 'pa' : (nr === 1 && t < 1.25) || (nr === sist && t > 1.75) ? 'handen' : 'fickan';
   const till = lage === 'handen' ? f.g : f.huvud;
   f.glasogon.visible = lage !== 'fickan';
   if (f.glasogon.parent !== till) till.add(f.glasogon);

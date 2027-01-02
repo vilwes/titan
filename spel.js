@@ -790,7 +790,7 @@ function krockaSkepp(s) {
   const rod = new THREE.MeshPhongMaterial({ color: 0xb8301c, shininess: 90, specular: 0x666666, side: THREE.DoubleSide });
   const metall = new THREE.MeshPhongMaterial({ color: 0x3b4148, shininess: 90, specular: 0x888888, side: THREE.DoubleSide });
   const matta = new THREE.MeshLambertMaterial({ color: 0x5a6068, side: THREE.DoubleSide });
-  const lyser = new THREE.MeshBasicMaterial({ color: 0xfff1cf }), skarm = new THREE.MeshBasicMaterial({ color: 0x3fd8ff });
+  const lyser = new THREE.MeshBasicMaterial({ color: 0xfff1cf });
   const del = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); skepp.add(m); return m; };
   const svarv = (punkter, mat, a = 0, l = VARV) => del(new THREE.LatheGeometry(punkter.map(p => new THREE.Vector2(...p)), 48, a, l), mat);
   svarv([[3.9, 0.35], [4.3, 0.6], [4.5, 1.6], [4.55, 3.4]], plat, DORR, VARV - 2 * DORR);                // väggen med ett hål för dörren
@@ -817,19 +817,7 @@ function krockaSkepp(s) {
     const k = del(new THREE.TorusGeometry(0.66, 0.1, 10, 32), metall, Math.sin(v) * 4.38, 5.9, Math.cos(v) * 4.38);
     k.rotation.y = v;
   }
-  // Inne: säng, skrivbord och skärm
-  const sang = new THREE.Group(), mot = (geo, farg, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: farg })); m.position.set(x, y, z); sang.add(m); };
-  mot(new THREE.BoxGeometry(2.3, 0.35, 1.2), 0x4a3526, 0, 0.18, 0);
-  mot(new THREE.BoxGeometry(2.2, 0.22, 1.1), 0xf0ece4, 0, 0.45, 0);
-  mot(new THREE.BoxGeometry(1.5, 0.1, 1.16), 0x2d5fa8, 0.36, 0.58, 0);
-  mot(new THREE.SphereGeometry(0.34, 18, 12).scale(0.8, 0.35, 1.2), 0xffffff, -0.78, 0.62, 0);
-  sang.position.set(-1.9, SKEPP.golv, -1.9);
-  sang.rotation.y = Math.PI / 4;
-  skepp.add(sang);
-  const bord = del(new THREE.BoxGeometry(1.9, 0.1, 0.8), metall, 2.2, 1.45, -2);
-  const bild = del(new THREE.BoxGeometry(1.4, 0.8, 0.06), skarm, 2.42, 2.1, -2.22);
-  const ben = del(new THREE.BoxGeometry(1.6, 0.85, 0.1), metall, 2.3, 1, -2.1);
-  for (const m of [bord, bild, ben]) m.rotation.y = -Math.PI / 4;
+  // Sängen och datorn byggs i dator.js
   skepp.position.set(SKEPP.x, 0, SKEPP.z);
   skepp.rotation.y = SKEPP.dorr;
   SKEPP.grupp = skepp;
@@ -1881,7 +1869,7 @@ function visaUppdrag() {
   if (tranar) return;
   const har = PLATSER.find(k => Math.hypot(k.x - spelare.x, k.z - spelare.z) < 42);
   const plats = iGrottan(spelare) ? 'Labbet' : Math.hypot(spelare.x, spelare.z + 4) < 42 ? 'Basen' : har ? har.namn : 'Kanjonen', hungriga = aliens.filter(a => a.lage === 'hemma' && humor(a)).length;
-  const text = `<b>${T(plats)}</b><br>💰 <span dir="ltr">${pengar}</span><br>${T('Aliens i magnetfälten: {n}', aliens.filter(a => a.lage === 'flyger' || a.lage === 'hemma').length)}${hungriga ? `<br><small>${T('Hungriga aliens: {n}', hungriga)}</small>` : ''}${forskningstext()}`;
+  const text = `<b>${T(plats)}</b><br>💰 <span dir="ltr">${pengar}</span><br>${T('Aliens i magnetfälten: {n}', aliens.filter(a => a.lage === 'flyger' || a.lage === 'hemma').length)}${hungriga ? `<br><small>${T('Hungriga aliens: {n}', hungriga)}</small>` : ''}${forskningstext()}${bestallningstext()}`;
   if (text !== visaUppdrag.sist) $('uppdrag').innerHTML = visaUppdrag.sist = text;
 }
 // Nya aliens kryper upp ur marken hela tiden
@@ -1989,7 +1977,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyW' && !e.repeat) { springLas = e.timeStamp - senasteW < 300; senasteW = e.timeStamp; }
   const siffra = /^Digit([1-9])$/.exec(e.code);
   if (siffra && siffra[1] <= hotbar.length) valjRuta(siffra[1] - 1);
-  if (e.code === 'KeyF' && !e.repeat) { if (vidSangen()) sov(); else tryckKnapp(); }
+  if (e.code === 'KeyF' && !e.repeat) { if (vidDatorn()) ringa(); else if (vidSangen()) sov(); else tryckKnapp(); }
   if (e.code === 'KeyE' && !e.repeat) { blasPa = true; blasTimer = 0; }
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
@@ -2044,6 +2032,7 @@ function flyttaSpelare(dt) {
   if (s.y < mark(s.x, s.z) + 1.6) krockaIsblock(s);
   if (!krockaGrotta(s)) krockaVagg(s, s.y, 1.2);
   krockaSkepp(s);
+  krockaMobler(s);                                            // sängen och skrivbordet (dator.js)
   krockaButik(s);                                             // säljmaskinen (salj.js)
   for (const f of falten) if (f.niva > 1 && s.y < VANING_Y - 0.1 && Math.hypot(s.x - f.x - 5.2, s.z - f.z) < 1.3) { s.vy = 7; s.paMarken = false; }   // ljushissen
   const iHissen = falten.some(f => f.niva > 1 && Math.hypot(s.x - f.x - 5.2, s.z - f.z) < 1.3), underGolv = s.y < VANING_Y - 0.5 && !iHissen && falten.some(f => f.niva > 1 && Math.hypot(s.x - f.x, s.z - f.z) < GOLV2);
@@ -2137,7 +2126,8 @@ function uppdatera(dt, tid) {
   if (vidButiken()) { $('tips').style.display = 'block'; $('tips').textContent = T('Skjut in saker i hålet för att sälja dem'); }
   if (maskin) { $('tips').style.display = 'block'; $('tips').textContent = maskintext(maskin); }
   if (faltmeny) { $('tips').style.display = 'none'; if (Math.hypot(faltmeny.knappX - s.x, faltmeny.knappZ - s.z) > 4.5) stangFaltmeny(); }
-  if (vidSangen() && !tranar) { $('tips').style.display = 'block'; $('tips').textContent = T('Tryck F: ') + T(arDag() ? 'Sov till natten' : 'Sov till morgonen'); }
+  if (vidDatorn()) { $('tips').style.display = 'block'; $('tips').textContent = T('Tryck F: ') + T('Ring MR. Anton'); }
+  else if (vidSangen() && !tranar) { $('tips').style.display = 'block'; $('tips').textContent = T('Tryck F: ') + T(arDag() ? 'Sov till natten' : 'Sov till morgonen'); }
   $('sikte').className = mal || svamp ? 'traff' : '';
   const visa = mal && mal.fangst > 0;
   $('fangst').style.display = visa ? 'block' : 'none';
@@ -2197,6 +2187,7 @@ function loop(nu) {
   uppdateraPortar(dt);
   if (typeof uppdateraLabb === 'function') uppdateraLabb(tid);      // finns först när grotta.js har laddats
   uppdateraOmgivning(dt, tid);
+  if (typeof uppdateraSamtal === 'function') uppdateraSamtal(dt, tid);   // videosamtalet (dator.js)
   ritare.render(scen, kamera);
   requestAnimationFrame(loop);
 }

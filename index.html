@@ -102,6 +102,12 @@
   #faltmeny button.bort { background: #7a2417; border-color: #ff8a6a; color: #fff; }
   #faltmeny button.andra { background: #10302cd0; color: #eafffb; }
   #faltmeny button:hover, #faltmeny button:focus-visible { background: #fff; color: #10302c; border-color: #fff; outline: none; }
+  #faltmeny.ring { left: auto; right: 24px; transform: translateY(-50%); width: min(350px, 40vw); padding: 16px; gap: 8px; }
+  #faltmeny.ring button { font-size: 18px; min-height: 46px; }
+  #samtal { position: fixed; display: none; left: 24px; bottom: 22px; width: calc(100% - 72px - min(350px, 40vw)); padding: 12px 20px 14px; box-sizing: border-box; background: #1c0d06ec; border: 2px solid #ffb13d; border-radius: 14px; pointer-events: none; }
+  #samtalsnamn { font-size: 20px; color: #ffb13d; }
+  #samtalstext { margin: 4px 0 0; font-size: 20px; line-height: 1.4; }
+  #samtalstext span:last-child { visibility: hidden; }
   #film { position: fixed; inset: 0; display: none; cursor: pointer; }
   #film::before, #film::after { content: ''; position: absolute; left: 0; right: 0; height: 8vh; background: #000; }
   #film::before { top: 0; }
@@ -167,6 +173,7 @@
 </div>
 <div id="somn"></div>
 <div id="faltmeny"></div>
+<div id="samtal"><strong id="samtalsnamn"></strong><p id="samtalstext"><span></span><span></span></p></div>
 <div id="bok">
   <h1 id="bokrubrik"></h1>
   <div id="bokflikar"><button id="flik-aliens"></button><button id="flik-mat"></button><button id="flik-saker"></button></div>
@@ -192,7 +199,7 @@
       <button class="andra" data-till="sprak" data-t="Språk">Språk</button>
       <button class="andra" data-till="hjalp" data-t="Hur man spelar">Hur man spelar</button>
     </nav>
-    <p class="version">Version 27</p>
+    <p class="version">Version 28</p>
   </div>
   <div class="skarm" id="skarm-paus">
     <h2 data-t="Paus">Paus</h2>
@@ -223,33 +230,34 @@
   </div>
 </div>
 <script src="lib/three.min.js"></script>
-<script src="sprak.js?v=27"></script>
-<script src="sprak/no.js?v=27"></script>
-<script src="sprak/da.js?v=27"></script>
-<script src="sprak/fi.js?v=27"></script>
-<script src="sprak/is.js?v=27"></script>
-<script src="sprak/en.js?v=27"></script>
-<script src="sprak/de.js?v=27"></script>
-<script src="sprak/fr.js?v=27"></script>
-<script src="sprak/es.js?v=27"></script>
-<script src="sprak/it.js?v=27"></script>
-<script src="sprak/ja.js?v=27"></script>
-<script src="sprak/zh.js?v=27"></script>
-<script src="sprak/ar.js?v=27"></script>
-<script src="former.js?v=27"></script>
-<script src="liv.js?v=27"></script>
-<script src="hunger.js?v=27"></script>
-<script src="spel.js?v=27"></script>
-<script src="effekter.js?v=27"></script>
-<script src="grotta.js?v=27"></script>
-<script src="odling.js?v=27"></script>
-<script src="tappat.js?v=27"></script>
-<script src="experiment.js?v=27"></script>
-<script src="salj.js?v=27"></script>
-<script src="bok.js?v=27"></script>
-<script src="musik.js?v=27"></script>
-<script src="figurer.js?v=27"></script>
-<script src="film.js?v=27"></script>
-<script src="meny.js?v=27"></script>
+<script src="sprak.js?v=28"></script>
+<script src="sprak/no.js?v=28"></script>
+<script src="sprak/da.js?v=28"></script>
+<script src="sprak/fi.js?v=28"></script>
+<script src="sprak/is.js?v=28"></script>
+<script src="sprak/en.js?v=28"></script>
+<script src="sprak/de.js?v=28"></script>
+<script src="sprak/fr.js?v=28"></script>
+<script src="sprak/es.js?v=28"></script>
+<script src="sprak/it.js?v=28"></script>
+<script src="sprak/ja.js?v=28"></script>
+<script src="sprak/zh.js?v=28"></script>
+<script src="sprak/ar.js?v=28"></script>
+<script src="former.js?v=28"></script>
+<script src="liv.js?v=28"></script>
+<script src="hunger.js?v=28"></script>
+<script src="spel.js?v=28"></script>
+<script src="effekter.js?v=28"></script>
+<script src="grotta.js?v=28"></script>
+<script src="odling.js?v=28"></script>
+<script src="tappat.js?v=28"></script>
+<script src="experiment.js?v=28"></script>
+<script src="salj.js?v=28"></script>
+<script src="bok.js?v=28"></script>
+<script src="musik.js?v=28"></script>
+<script src="figurer.js?v=28"></script>
+<script src="film.js?v=28"></script>
+<script src="dator.js?v=28"></script>
+<script src="meny.js?v=28"></script>
 </body>
 </html>
