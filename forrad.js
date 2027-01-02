@@ -131,6 +131,7 @@ function laggIForrad(m, dt) {                                 // ger true om sak
   if (!traff) return false;
   if (!traff.lagg || !MATSORTER[m.typ].sak) {
     studsaForrad(p, m.fart, dt);
+    rakFaller(m);                                             // rulla.js
     if (traff.lagg) prata('Bara saker som aliens har tappat får plats i förrådet.', 5);
     return false;
   }
@@ -205,7 +206,7 @@ function tillVaning(f, r, vaning) {
 function narmasteSak(f, r) {
   let bast = null, bd = Infinity;
   for (const m of losMat) {
-    if (m.lage !== 'ligger' || m.falt !== f || m.t < 2 || !MATSORTER[m.typ].sak) continue;
+    if (m.lage !== 'ligger' || m.falt !== f || m.t < 2 || m.rull || !MATSORTER[m.typ].sak) continue;
     const d = m.g.position.distanceTo(r.pos) + (m.vaning === r.vaning ? 0 : 20);
     if (d < bd) { bd = d; bast = m; }
   }

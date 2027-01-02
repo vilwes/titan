@@ -272,7 +272,6 @@ OVERSATTNINGAR.ar = {
   "Klart! Malmen har kristaller som lyser alldeles av sig själva.": "انتهى! في الخام بلورات تضيء من تلقاء نفسها.",
   "Sälj saker": "بيع الأشياء",
   "I basen står en maskin med ett stort hål. Skjut in saker som aliens har tappat i hålet, så får du ystron. Skugga ger 30, vatten 15, telos 15 och slime 10.": "في القاعدة آلة فيها فتحة كبيرة. أطلق الأشياء التي أسقطتها الكائنات في الفتحة لتحصل على اليسترون. الظل يعطي 30، والماء 15، والتيلوس 15، والمادة اللزجة 10.",
-  "SÄLJ": "بيع",
   "Skjut in saker i hålet för att sälja dem": "أطلق الأشياء في الفتحة لبيعها",
   "Aliens går inte att sälja!": "لا يمكن بيع الكائنات!",
   "Bara saker som aliens har tappat går att sälja.": "يمكن فقط بيع الأشياء التي أسقطتها الكائنات.",
@@ -365,4 +364,5 @@ OVERSATTNINGAR.ar = {
   "Tiden är slut! MR. Anton ger dig {n} ystron för det du hann skicka.": "انتهى الوقت! يعطيك السيد أنطون {n} يسترون مقابل ما تمكنت من إرساله.",
   "Tiden är slut! Du kan fråga MR. Anton igen om 10 minuter.": "انتهى الوقت! يمكنك أن تسأل السيد أنطون مرة أخرى بعد 10 دقائق.",
   "Fråga igen om {n} min": "اسأل مجددًا بعد {n} د.",
+  "Det regnar flytande metan! På Titan faller dropparna jättesakta.": "إنها تمطر ميثانًا سائلًا! على تيتان تسقط القطرات ببطء شديد.",
 };

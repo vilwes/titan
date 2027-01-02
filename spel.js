@@ -54,7 +54,7 @@ const mjuk = (a, b, v) => { const t = begransa((v - a) / (b - a), 0, 1); return 
 const SJO_Y = -4, VARLD = 230, KUPOL = 8;
 THREE.ColorManagement.legacyMode = false;                     // räknar med riktigt ljus
 const scen = new THREE.Scene();
-const DIS = 0xffc27c;                                       // Titans tjocka, guldorange dis
+const DIS = 0xf7b05e;                                       // Titans tjocka, guldorange dis
 scen.background = new THREE.Color(DIS);
 scen.fog = new THREE.Fog(DIS, 35, 245);
 const kamera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 1200);
@@ -105,7 +105,7 @@ function lagerbrus(x, y, pX, pY, lager) {
   return s / tot;
 }
 const natt01 = { value: 0 };                                  // 0 = dag, 1 = natt
-const himmelsljus = new THREE.HemisphereLight(0xd9dcff, 0xe08a8a, 0.7);
+const himmelsljus = new THREE.HemisphereLight(0xffe6c4, 0xd98a68, 0.7);
 scen.add(himmelsljus);
 const sol = new THREE.DirectionalLight(0xfff0cf, 1.08);
 const SOLRIKTNING = new THREE.Vector3(0.58, 0.6, -0.55).normalize();
@@ -318,21 +318,27 @@ markMat.onBeforeCompile = s => {                              // egen kod till g
   }
 }
 
-// Himlen: orange dis vid horisonten, turkos högre upp och målade moln
+// Himlen: tjock orange dis som på Titan, med ett tunt blått dislager högt upp. Lite blått och några vita moln påminner om jorden
 const molnyta = ritaYta(256, (x, y) => { const v = 255 * mjuk(0.5, 0.62, lagerbrus(x, y, 4, 4, 4)), s = 255 * lagerbrus(x, y, 8, 8, 2); return [v, s, v]; });
 const himmel = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 24), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, toneMapped: false,
-  uniforms: { natt01, moln: { value: molnyta }, tid: { value: 0 } },
+  uniforms: { natt01, moln: { value: molnyta }, tid: { value: 0 }, regn: { value: 0 } },
   vertexShader: 'varying vec3 v; void main() { v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D moln; uniform float natt01; uniform float tid; varying vec3 v;
+  fragmentShader: `uniform sampler2D moln; uniform float natt01; uniform float tid; uniform float regn; varying vec3 v;
     void main() {
       vec3 r = normalize(v); float h = max(r.y, 0.0);
-      vec3 dag = mix(mix(vec3(1.0, 0.76, 0.486), vec3(0.97, 0.80, 0.60), smoothstep(0.03, 0.28, h)), vec3(0.42, 0.68, 0.72), smoothstep(0.22, 0.85, h));
+      vec3 dag = mix(mix(vec3(0.969, 0.690, 0.369), vec3(0.93, 0.62, 0.30), smoothstep(0.02, 0.30, h)), vec3(0.80, 0.52, 0.29), smoothstep(0.25, 0.9, h));
+      float dis = texture2D(moln, r.xz / (h + 0.7) * 0.21 + tid * 0.0004).g;       // disen ligger i breda, mjuka lager
+      dag *= 0.95 + 0.10 * smoothstep(0.35, 0.65, dis);
+      float lager = smoothstep(0.40, 0.52, h) * (1.0 - smoothstep(0.52, 0.72, h));
+      dag = mix(dag, vec3(0.66, 0.60, 0.72), 0.30 * lager);                                     // det tunna, blålila lagret
+      dag = mix(dag, vec3(0.50, 0.70, 0.86), 0.42 * smoothstep(0.45, 0.95, h));                 // pyttelite blå himmel som på jorden
+      dag *= 1.0 - 0.14 * regn;
       vec3 natt = mix(mix(vec3(0.27, 0.19, 0.47), vec3(0.16, 0.13, 0.42), smoothstep(0.03, 0.30, h)), vec3(0.06, 0.06, 0.24), smoothstep(0.25, 0.85, h));
       vec3 f = mix(dag, natt, natt01);
       vec2 m = texture2D(moln, r.xz / (h + 0.35) * 0.33 + tid * 0.0012).rg;
-      vec3 molnfarg = mix(mix(vec3(1.0, 0.80, 0.62), vec3(1.0, 0.95, 0.84), m.g), vec3(0.36, 0.28, 0.60), natt01);
-      gl_FragColor = vec4(mix(f, molnfarg, m.r * smoothstep(0.08, 0.30, h) * mix(0.85, 0.35, natt01)), 1.0);
+      vec3 molnfarg = mix(mix(mix(vec3(0.99, 0.74, 0.46), vec3(1.0, 0.92, 0.80), m.g), vec3(0.72, 0.47, 0.28), regn * 0.8), vec3(0.36, 0.28, 0.60), natt01);
+      gl_FragColor = vec4(mix(f, molnfarg, m.r * smoothstep(0.08, 0.30, h) * mix(0.55 + 0.35 * regn, 0.35, natt01)), 1.0);
     }`,
 }));
 himmel.renderOrder = 1;                                       // ritas efter bergen, så att inget ritas i onödan
@@ -363,7 +369,7 @@ const saturnus = new THREE.Group();
     return [226, 200, 160, 235 * begransa(tathet, 0, 1)];
   });
   for (const y of [band, ring]) y.encoding = THREE.sRGBEncoding;
-  saturnus.add(new THREE.Mesh(new THREE.SphereGeometry(75, 48, 32), new THREE.MeshLambertMaterial({ fog: false, emissive: 0x1a110a, map: band })));
+  saturnus.add(new THREE.Mesh(new THREE.SphereGeometry(75, 48, 32), new THREE.MeshLambertMaterial({ fog: false, emissive: 0x1a110a, map: band, transparent: true, opacity: 0.8 })));
   saturnus.add(new THREE.Mesh(new THREE.PlaneGeometry(330, 330).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: ring, side: THREE.DoubleSide, transparent: true, fog: false, depthWrite: false })));
 }
 saturnus.rotation.set(0.35, 0, 0.35);
@@ -506,7 +512,7 @@ const arMorkt = (x, z) => Math.hypot(x, z + 4) > 44 && !lampor.some(l => Math.hy
 
 // ---------- Dag och natt ----------
 let klocka = 0, morker = 0, nattTimer = 0, sagtNatt = false;
-const DAGFARG = new THREE.Color(DIS), NATTFARG = new THREE.Color(0x453078), DAGLJUS = new THREE.Color(0xd9dcff), NATTLJUS = new THREE.Color(0x8f86ff);
+const DAGFARG = new THREE.Color(DIS), NATTFARG = new THREE.Color(0x453078), DAGLJUS = new THREE.Color(0xffe6c4), NATTLJUS = new THREE.Color(0x8f86ff);
 const lampljus = [0, 1].map(() => {                  // flyttas till de närmaste lamporna
   const l = new THREE.PointLight(0xffd890, 0, 20, 1.5);
   scen.add(l);
@@ -617,7 +623,7 @@ const fjarran = [[620, 120, 0.86, 1], [500, 75, 0.74, 7]].map(([radie, hojd, mor
   return m;
 });
 // Solen med sitt sken
-const solsken = [[330, 0.55], [90, 1]].map(([storlek, styrka]) => {
+const solsken = [[420, 0.6], [80, 0.6]].map(([storlek, styrka]) => {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glansMat.map, blending: THREE.AdditiveBlending, transparent: true, opacity: styrka, fog: false, depthWrite: false }));
   s.scale.setScalar(storlek);
   s.userData.styrka = styrka;
@@ -1564,10 +1570,11 @@ function flygSkott(a, dt) {
   if (maskin) { studsaButik(p, a.fart, dt); if (maskin.salj) prata('Aliens går inte att sälja!', 4); }
   const lager = forradTraff(p, a.fart, dt);
   if (lager) { studsaForrad(p, a.fart, dt); if (lager.lagg) prata('Bara saker som aliens har tappat får plats i förrådet.', 5); }
-  a.g.rotation.x += dt * 9;
+  a.g.rotation.x = a.rak ? 0 : a.g.rotation.x + dt * 9;
   const ut = Math.hypot(p.x, p.z);
   if (ut > VARLD - 10) { p.x *= (VARLD - 10) / ut; p.z *= (VARLD - 10) / ut; }
   if (tranar) hallInne(p, PORTRADIE - 2);
+  if (a.rullT > 0) p.y = mark(p.x, p.z) - 0.01;       // den rullar på marken (rulla.js)
   const traff = skottTraff(p);
   if (!traff) return;
   if (traff.f) {
@@ -1580,6 +1587,9 @@ function flygSkott(a, dt) {
       return prata('Där bor redan en annan sort! Sikta på en annan våning, eller tryck på en knapp och bygg nytt.', 5);
     }
     a.lage = 'flyger';
+    a.rak = false;
+    a.rullT = 0;
+    a.g.rotation.order = 'XYZ';
     a.t = 0;
     a.falt = traff.f;
     a.vaning = traff.v;
@@ -1590,10 +1600,15 @@ function flygSkott(a, dt) {
     return visaUppdrag();
   }
   if (traff.berg) {                                   // slår i berget och ramlar ner
-    a.fart.set(-a.fart.x * 0.3, Math.min(a.fart.y, 0), -a.fart.z * 0.3);
-    flyttaSkott(p, a.fart, dt * 3);
+    const k = a.sort.slime ? 0.45 : 0.02;             // Blob är rund och studsar, de andra faller rakt ner
+    a.fart.set(-a.fart.x * k, Math.min(a.fart.y, 0), -a.fart.z * k);
+    a.rak = !a.sort.slime;
+    krockaVagg(p, 0, 0.6);
+    flyttaSkott(p, a.fart, dt);
     if (!iVagg(p)) return;
   }
+  if (rullaAlien(a, dt)) return;                      // rulla.js
+  a.rak = false;
   a.lage = 'fri';                                     // landar på marken och blir fri
   a.g.rotation.x = 0;
   a.bubbla.visible = false;
@@ -1614,6 +1629,7 @@ function skapaMat(pos, lage, typ) {
   g.position.copy(pos);
   scen.add(g);
   const m = { g, typ, lage, t: 0, fran: pos.clone(), fart: new THREE.Vector3(), falt: null, vaning: 0, sug: 0 };
+  rundKropp(m);                                               // rulla.js
   losMat.push(m);
   return m;
 }
@@ -1700,8 +1716,8 @@ function uppdateraMat(dt) {
       studsaGolv(p, m.fart, dt);
       if (laggIForrad(m, dt)) continue;                       // hålet på förrådets baksida (forrad.js)
       if (saljMat(m, dt)) continue;                           // rakt in i säljmaskinen
-      m.g.rotation.x += dt * 8;
-      if (iVagg(p)) { m.fart.set(-m.fart.x * 0.3, Math.min(0, m.fart.y), -m.fart.z * 0.3); krockaVagg(p, 0, 0.5); }
+      m.g.rotation.x = m.rak ? 0 : m.g.rotation.x + dt * 8;
+      if (iVagg(p)) { blockad(m); krockaVagg(p, 0, 0.5); }   // rulla.js
       const golv = Math.max(golvHojd(p.x, p.z, p.y - 0.49), SJO_Y);   // bara det som är ovanför övervåningens golv landar där
       if (p.y <= golv + 0.05) {
         p.y = golv;
@@ -1710,12 +1726,14 @@ function uppdateraMat(dt) {
         m.g.rotation.x = 0;
         m.falt = falten.find(f => f.niva > 0 && Math.hypot(p.x - f.x, p.z - f.z) < f.r) || null;
         m.vaning = m.falt && p.y > VANING_Y - 1 ? 1 : 0;
+        borjaRulla(m, golv);
         matTillMatt(m);
       }
     }
     const atare = aliens.find(a => a.sort.mat === m.typ && humor(a) && a.tp <= 0 && a.dyk <= 0 && (a.lage === 'fri' || a.lage === 'hemma') && mitt(a).distanceTo(p) < 1.1 + a.sort.storlek * 0.7);
     if (atare) { at(atare, m); continue; }
     if (m.lage === 'ligger') {
+      rullaSak(m, dt);
       if (p.y < 1) krockaForrad(p);                           // inget ska fastna inne i förrådet
       // ligger kvar tills någon tar den eller äter upp den
       m.falt = falten.find(f => f.niva > 0 && Math.hypot(p.x - f.x, p.z - f.z) < f.r) || null;
@@ -1875,6 +1893,7 @@ function anvand() {
   a.g.rotation.set(0, spelare.yaw, 0);
   a.g.scale.setScalar(a.sort.storlek);
   a.fangst = 0;
+  a.rak = false;
   a.lage = 'skjuten';
   a.ostoppbar = 0;
   a.bubbla.visible = true;
@@ -2209,6 +2228,7 @@ function loop(nu) {
   uppdateraPortar(dt);
   if (typeof uppdateraLabb === 'function') uppdateraLabb(tid);      // finns först när grotta.js har laddats
   uppdateraOmgivning(dt, tid);
+  if (typeof uppdateraVader === 'function') uppdateraVader(dt, tid);      // dis och metanregn (vader.js)
   if (typeof uppdateraSamtal === 'function') uppdateraSamtal(dt, tid);   // videosamtalet (dator.js)
   ritare.render(scen, kamera);
   requestAnimationFrame(loop);

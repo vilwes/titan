@@ -272,7 +272,6 @@ OVERSATTNINGAR.is = {
   "Klart! Malmen har kristaller som lyser alldeles av sig själva.": "Búið! Málmgrýtið er með kristalla sem lýsa alveg af sjálfu sér.",
   "Sälj saker": "Selja hluti",
   "I basen står en maskin med ett stort hål. Skjut in saker som aliens har tappat i hålet, så får du ystron. Skugga ger 30, vatten 15, telos 15 och slime 10.": "Í bækistöðinni er vél með stóru gati. Skjóttu hlutum sem geimverur hafa misst í gatið og þá færðu ystron. Skuggi gefur 30, vatn 15, telos 15 og slím 10.",
-  "SÄLJ": "SELJA",
   "Skjut in saker i hålet för att sälja dem": "Skjóttu hlutum í gatið til að selja þá",
   "Aliens går inte att sälja!": "Ekki er hægt að selja geimverur!",
   "Bara saker som aliens har tappat går att sälja.": "Aðeins er hægt að selja hluti sem geimverur hafa misst.",
@@ -365,4 +364,5 @@ OVERSATTNINGAR.is = {
   "Tiden är slut! MR. Anton ger dig {n} ystron för det du hann skicka.": "Tíminn er búinn! Hr. Anton gefur þér {n} ystron fyrir það sem þú náðir að senda.",
   "Tiden är slut! Du kan fråga MR. Anton igen om 10 minuter.": "Tíminn er búinn! Þú getur spurt Hr. Anton aftur eftir 10 mínútur.",
   "Fråga igen om {n} min": "Spurðu aftur eftir {n} mín.",
+  "Det regnar flytande metan! På Titan faller dropparna jättesakta.": "Það rignir fljótandi metani! Á Títan falla droparnir mjög hægt.",
 };

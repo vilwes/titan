@@ -272,7 +272,6 @@ OVERSATTNINGAR.ja = {
   "Klart! Malmen har kristaller som lyser alldeles av sig själva.": "できた!鉱石には自分で光る結晶があるよ。",
   "Sälj saker": "ものを売る",
   "I basen står en maskin med ett stort hål. Skjut in saker som aliens har tappat i hålet, så får du ystron. Skugga ger 30, vatten 15, telos 15 och slime 10.": "基地に大きな穴のあるマシンがあるよ。エイリアンの落としものを穴に撃ちこむと、イストロンがもらえる。影は30、水は15、テロスは15、スライムは10だよ。",
-  "SÄLJ": "売る",
   "Skjut in saker i hålet för att sälja dem": "穴に撃ちこんで売ろう",
   "Aliens går inte att sälja!": "エイリアンは売れないよ!",
   "Bara saker som aliens har tappat går att sälja.": "売れるのはエイリアンの落としものだけだよ。",
@@ -365,4 +364,5 @@ OVERSATTNINGAR.ja = {
   "Tiden är slut! MR. Anton ger dig {n} ystron för det du hann skicka.": "時間切れ!送れた分として、ミスター・アントンが{n}イストロンをくれたよ。",
   "Tiden är slut! Du kan fråga MR. Anton igen om 10 minuter.": "時間切れ!10分たったら、またミスター・アントンに聞けるよ。",
   "Fråga igen om {n} min": "あと{n}分でまた聞けるよ",
+  "Det regnar flytande metan! På Titan faller dropparna jättesakta.": "液体メタンの雨だよ!タイタンでは、しずくがとてもゆっくり落ちるんだ。",
 };

@@ -272,7 +272,6 @@ OVERSATTNINGAR.it = {
   "Klart! Malmen har kristaller som lyser alldeles av sig själva.": "Fatto! Il minerale ha cristalli che brillano da soli.",
   "Sälj saker": "Vendi le cose",
   "I basen står en maskin med ett stort hål. Skjut in saker som aliens har tappat i hålet, så får du ystron. Skugga ger 30, vatten 15, telos 15 och slime 10.": "Nella base c'è una macchina con un grande buco. Spara nel buco le cose che gli alieni hanno perso e ricevi degli ystron. L'ombra vale 30, l'acqua 15, il telos 15 e la melma 10.",
-  "SÄLJ": "VENDI",
   "Skjut in saker i hålet för att sälja dem": "Spara le cose nel buco per venderle",
   "Aliens går inte att sälja!": "Gli alieni non si possono vendere!",
   "Bara saker som aliens har tappat går att sälja.": "Si possono vendere solo le cose che gli alieni hanno perso.",
@@ -365,4 +364,5 @@ OVERSATTNINGAR.it = {
   "Tiden är slut! MR. Anton ger dig {n} ystron för det du hann skicka.": "Il tempo è scaduto! Il Sig. Anton ti dà {n} ystron per quello che sei riuscito a mandare.",
   "Tiden är slut! Du kan fråga MR. Anton igen om 10 minuter.": "Il tempo è scaduto! Puoi chiedere di nuovo al Sig. Anton tra 10 minuti.",
   "Fråga igen om {n} min": "Chiedi di nuovo tra {n} min",
+  "Det regnar flytande metan! På Titan faller dropparna jättesakta.": "Piove metano liquido! Su Titano le gocce cadono lentissime.",
 };

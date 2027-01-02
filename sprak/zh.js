@@ -272,7 +272,6 @@ OVERSATTNINGAR.zh = {
   "Klart! Malmen har kristaller som lyser alldeles av sig själva.": "完成!矿石里有会自己发光的水晶。",
   "Sälj saker": "卖东西",
   "I basen står en maskin med ett stort hål. Skjut in saker som aliens har tappat i hålet, så får du ystron. Skugga ger 30, vatten 15, telos 15 och slime 10.": "基地里有一台带大洞的机器。把外星人掉落的东西射进洞里,就能得到伊斯特隆。影子30,水15,特洛斯15,黏液10。",
-  "SÄLJ": "出售",
   "Skjut in saker i hålet för att sälja dem": "把东西射进洞里就能卖掉",
   "Aliens går inte att sälja!": "外星人不能卖!",
   "Bara saker som aliens har tappat går att sälja.": "只能卖外星人掉落的东西。",
@@ -365,4 +364,5 @@ OVERSATTNINGAR.zh = {
   "Tiden är slut! MR. Anton ger dig {n} ystron för det du hann skicka.": "时间到!安东先生为你送到的东西给你 {n} 个伊斯特隆。",
   "Tiden är slut! Du kan fråga MR. Anton igen om 10 minuter.": "时间到!10 分钟后可以再问安东先生。",
   "Fråga igen om {n} min": "{n} 分钟后再问",
+  "Det regnar flytande metan! På Titan faller dropparna jättesakta.": "下液态甲烷雨了!在泰坦星上,雨滴落得非常慢。",
 };

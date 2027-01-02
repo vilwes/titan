@@ -272,7 +272,6 @@ OVERSATTNINGAR.no = {
   "Klart! Malmen har kristaller som lyser alldeles av sig själva.": "Ferdig! Malmen har krystaller som lyser helt av seg selv.",
   "Sälj saker": "Selg ting",
   "I basen står en maskin med ett stort hål. Skjut in saker som aliens har tappat i hålet, så får du ystron. Skugga ger 30, vatten 15, telos 15 och slime 10.": "I basen står en maskin med et stort hull. Skyt ting aliens har mistet inn i hullet, så får du ystron. Skygge gir 30, vann 15, telos 15 og slim 10.",
-  "SÄLJ": "SELG",
   "Skjut in saker i hålet för att sälja dem": "Skyt ting inn i hullet for å selge dem",
   "Aliens går inte att sälja!": "Aliens kan ikke selges!",
   "Bara saker som aliens har tappat går att sälja.": "Bare ting aliens har mistet kan selges.",
@@ -365,4 +364,5 @@ OVERSATTNINGAR.no = {
   "Tiden är slut! MR. Anton ger dig {n} ystron för det du hann skicka.": "Tiden er ute! Hr. Anton gir deg {n} ystron for det du rakk å sende.",
   "Tiden är slut! Du kan fråga MR. Anton igen om 10 minuter.": "Tiden er ute! Du kan spørre Hr. Anton igjen om 10 minutter.",
   "Fråga igen om {n} min": "Spør igjen om {n} min",
+  "Det regnar flytande metan! På Titan faller dropparna jättesakta.": "Det regner flytende metan! På Titan faller dråpene kjempesakte.",
 };
