@@ -29,7 +29,8 @@ function spara() {
     hotbar: hotbar.map(r => [r.typ, r.antal]), vald,
     pengar,                                           // salj.js
     labb: sparaForskning(),                           // experimenten (experiment.js)
-    anton: dator.bestallning,                         // det som MR. Anton behöver (dator.js)
+    anton: dator.bestallning, hjalpt: antonHjalpt,    // det som MR. Anton behöver och hur många gånger du har hjälpt honom (dator.js)
+    forrad: sparaForrad(),                            // förrådet och robotarna (forrad.js)
     saker: sparaSaker(),                              // mat och saker som ligger på marken
     bok: hittade, falten: falten.map(f => f.niva), morka: falten.map(f => f.mork),
     odling: falten.map(f => f.odling && [f.odling, ...f.vaxter.map(s => +s.vaxt.toFixed(3))]),
@@ -43,7 +44,9 @@ function aterstall(d) {
   if (!d || d.tranar) d = null;                       // träningen börjar alltid från början
   for (const a of [...aliens]) taBortAlien(a);
   for (const m of [...losMat]) taBortMat(m);
+  antonHjalpt = d && d.hjalpt || 0;
   falten.forEach((f, i) => { sattNiva(f, d ? d.falten[i] || 0 : i === 0 ? 1 : 0); const o = d && d.odling && d.odling[i], upp = o && d.odlingUpp && d.odlingUpp[i] || [0, 0]; f.snabb = !!upp[0]; f.mer = !!upp[1]; sattOdling(f, o && o[0], o ? o.slice(1) : []); f.vaxer = 1; sattMorkt(f, !!(d && d.morka && d.morka[i])); });
+  aterstallForrad(d && d.forrad);
   hotbar.forEach((r, i) => { const [typ, antal] = d && d.hotbar[i] || [null, 0]; r.typ = typ; r.antal = antal; });
   vald = d ? d.vald : 0;
   klocka = d ? d.klocka : 0;
@@ -132,6 +135,8 @@ const KRYSS = '<path d="M24 14 L72 62 M72 14 L24 62" stroke="#fff" stroke-width=
 function faltbild(sort, bort) {
   const extra = { snabb: '<path d="M74 4 L58 26 H68 L62 42 L82 18 H71 Z" fill="#ffe27a" stroke="#1c0d06" stroke-width="2"/>', mer: '<circle cx="70" cy="20" r="14" fill="#ffe27a" stroke="#1c0d06" stroke-width="2"/><path d="M70 12 V28 M62 20 H78" stroke="#1c0d06" stroke-width="4"/>' }[sort] || '';
   if (sort === 'maskin') return `<svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" rx="8" fill="#8fa3ad"/><rect x="30" y="12" width="36" height="44" fill="#dff6ff"/><path d="M39 52 a9 11 0 0 1 18 0 z" fill="#ff4fa8"/><circle cx="45" cy="47" r="1.8" fill="#fff"/><circle cx="51" cy="47" r="1.8" fill="#fff"/><path d="M26 54 H70 L74 66 H22 Z M30 6 H66 L70 14 H26 Z" fill="#3b4148"/><path d="M26 54 H70 M26 14 H70" stroke="#ffc22e" stroke-width="4"/><path d="M28 32 H68" stroke="#1fc9b4" stroke-width="3"/>${bort ? KRYSS : ''}</svg>`;
+  if (sort === 'robot') return `<svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" rx="8" fill="#e9a765"/><path d="M16 30 H80" stroke="#59616a" stroke-width="4"/><ellipse cx="14" cy="30" rx="11" ry="4" fill="#3b4148"/><ellipse cx="82" cy="30" rx="11" ry="4" fill="#3b4148"/><path d="M48 12 V4" stroke="#3b4148" stroke-width="2"/><circle cx="48" cy="4" r="3" fill="#e0321c"/><ellipse cx="48" cy="31" rx="23" ry="20" fill="#24b8ac"/><rect x="31" y="20" width="34" height="18" rx="9" fill="#05090c"/><path d="M36 30 a4 4 0 0 1 8 0 M52 30 a4 4 0 0 1 8 0" stroke="#8ffcf0" stroke-width="2.5" fill="none"/><path d="M44 50 H52 L58 62 H38 Z" fill="#ffc22e"/>${bort ? KRYSS : ''}</svg>`;
+  if (sort === 'forrad') return `<svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" rx="8" fill="#e9a765"/><path d="M0 60 H96 V64 a8 8 0 0 1 -8 8 H8 a8 8 0 0 1 -8 -8 Z" fill="#8a6554"/><rect x="18" y="26" width="60" height="36" fill="#e6ddcb"/><path d="M14 27 L34 10 H62 L82 27 Z" fill="#c9502a"/><rect x="38" y="7" width="20" height="5" fill="#59616a"/>${[['#45c8ff', 12], ['#3a2466', 20], ['#8fdcff', 8], ['#ff4fa8', 16]].map(([farg, h], i) => `<rect x="${23 + i * 13}" y="34" width="9" height="24" rx="2" fill="#dff6ff"/><rect x="${23 + i * 13}" y="${58 - h}" width="9" height="${h}" rx="2" fill="${farg}"/>`).join('')}${bort ? KRYSS : ''}</svg>`;
   if (sort === 'odling' || extra) return `<svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" rx="8" fill="#e9a765"/><ellipse cx="48" cy="55" rx="40" ry="13" fill="#b98a6c"/><ellipse cx="48" cy="54" rx="34" ry="9" fill="#4b2d1e"/>${[[28, 52, 1], [68, 52, 1], [48, 58, 1.35]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-3 0 L-2 -14 H2 L3 0 Z" fill="#fff3df"/><path d="M-12 -12 C-12 -27 12 -27 12 -12 Z" fill="#35c9bd"/><circle cx="-4" cy="-17" r="2" fill="#fff"/><circle cx="4" cy="-16" r="1.6" fill="#fff"/></g>`).join('')}
     ${extra}${bort ? KRYSS : ''}</svg>`;
   const hog = sort === 'vaning', natt = sort === 'natt', topp = hog ? 8 : 20;
@@ -186,7 +191,9 @@ function borjaMeny(f, rubriktext, bred) {
   return val;
 }
 function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj vad som ska växa i trädgården
-  const val = borjaMeny(f, f.niva ? 'Ändra magnetfältet' : odla ? 'Vad ska växa?' : 'Vad vill du bygga?', !!f.odling);
+  if (lastFalt(f)) return prata('De här två stora magnetfälten får du när du har hjälpt MR. Anton 3 gånger. Ring honom från datorn i rymdskeppet och fråga om han behöver något!', 7);
+  if (f.forrad) return oppnaForrad(f);                        // forrad.js
+  const val = borjaMeny(f, f.niva ? 'Ändra magnetfältet' : odla ? 'Vad ska växa?' : 'Vad vill du bygga?', !!f.odling || f.niva > 0);
   const HAR = 'Du har den här. Klicka för att ta bort den';
   if (odla) {
     val.rad(T('Bara mat som du har hittat kan växa här.'));
@@ -204,13 +211,17 @@ function oppnaFaltmeny(f, odla = !!f.odling) {                // odla = välj va
     }
   } else if (f.niva === 0) {
     val('Bygg magnetfält', 'Ett hem för en sorts aliens', 'falt', () => byggUt(f), '', false, false, KOSTAR.falt);
+    if (f.s > 1) return val.klar();                           // på de stora platserna får bara magnetfält plats
     val('Bygg trädgård', 'Odla mat till dina aliens', 'odling', () => oppnaFaltmeny(f, true), '', false, true, KOSTAR.odling);   // man betalar när man har valt mat
+    if (!forradsplats()) val('Bygg förråd', 'Här hamnar det som roboten 6-79 samlar', 'forrad', () => byggForrad(f), '', false, false, KOSTAR.forrad);
   }
   else {
     if (f.niva === 1) val('Bygg övervåning', 'Plats för en sort till', 'vaning', () => byggUt(f), '', false, false, KOSTAR.vaning);
     else val('Ta bort övervåningen', HAR, 'vaning', () => rivNer(f, 1), 'bort', false, false, KOSTAR.bort);
     if (f.mork) val('Ta bort nattäcket', HAR, 'natt', () => bytMorkt(f), 'bort', false, false, KOSTAR.bort);
     else val('Lägg på nattäcke', 'Mörkt inuti, så att Nattol kan bo här', 'natt', () => bytMorkt(f), '', false, false, KOSTAR.natt);
+    if (f.robot) val('Ta bort roboten 6-79', HAR, 'robot', () => bytRobot(f), 'bort', false, false, KOSTAR.bort);
+    else val('Robot 6-79', 'Samlar allt som aliens tappar och lägger det i förrådet', 'robot', () => bytRobot(f), '', false, false, KOSTAR.robot);
     if (!tranar) val('Ta bort magnetfältet', 'Dina aliens hamnar i hotbaren', 'falt', () => rivNer(f, 0), 'bort', true, false, KOSTAR.bort);
   }
   val.klar();
@@ -306,12 +317,14 @@ const REGLER = [
   ['Ystron', 'Du börjar med 500 ystron. Ett magnetfält eller en trädgård kostar 250, ett nattäcke 300, en övervåning 200, en uppgradering av trädgården 210 och en experimentmaskin 100. Att ta bort något kostar 15.'],
   ['Sälj saker', 'I basen står en maskin med ett stort hål. Skjut in saker som aliens har tappat i hålet, så får du ystron. Skugga ger 30, vatten 15, telos 15 och slime 10.'],
   ['Experiment', 'Det finns två platser i labbet. Gå dit och tryck F för att bygga en experimentmaskin. Där kan du undersöka aliens, mat och saker som aliens har tappat. Sura aliens går inte att undersöka, så mata dem först. När du har undersökt 6 olika saker får du en nyckel.'],
+  ['Roboten 6-79 och förrådet', 'Bygg ett förråd på en tom plats för 310 ystron. Köp sedan roboten 6-79 till ett magnetfält för 200 ystron. Den suger upp allt som aliens tappar där och flyger med det till förrådet. Tryck F vid förrådet för att ta ut sakerna. På baksidan finns ett hål där du själv kan skjuta in saker.'],
   ['Trädgård', 'Tryck F vid en tom plats och välj trädgård. Välj sedan vad som ska växa: svamp, sjögräs eller malm. Du kan bara odla mat som du har hittat.'],
   ['Uppgradera trädgården', 'Det tar 8 minuter för maten att växa klart. Tryck F vid trädgården för att uppgradera den. Då kan den växa 2x snabbare och 2x mer.'],
   ['Hunger', 'Efter 5 minuter utan mat blir en alien lite ledsen och hungrig. Efter 12 minuter blir den sur och springer runt. Mata en ledsen alien så blir den glad. En sur alien måste du mata två gånger. Glada aliens är mätta och äter inte. Titta på en alien så ser du hur den mår. Blob blir aldrig hungrig.'],
   ['Dag och natt', 'Dagen och natten är 10 minuter var. På natten kommer nattaliens som knuffas, men de håller sig borta från lampor och från basen.'],
   ['Rymdskeppet', 'Gå in i rymdskeppet och tryck F vid sängen för att sova till natten eller morgonen.'],
   ['Ring MR. Anton', 'Gå till datorn i rymdskeppet och tryck F. Fråga hur man gör, fråga om Titan eller fråga om MR. Anton behöver något. Hjälper du honom så får du ystron.'],
+  ['Stora magnetfält', 'Hjälp MR. Anton 3 gånger, så får du två stora magnetfält. De finns utanför labbet. Gå till höger när du kommer ut och följ skyltarna.'],
   ['Spara', 'Spelet sparar sig självt. Du har 20 sparplatser i huvudmenyn.'],
 ];
 function ritaHjalp() {

@@ -110,12 +110,12 @@ const simdjup = a => mjuk(0, 1.5, INSTALLNINGAR.dykTid - a.dyk) * mjuk(0, 1.3, a
 // =====================================================
 //  LIVET I MAGNETFÄLTEN: alla går hit och dit och gör samma saker som ute
 // =====================================================
-const hemRadie = a => (a.vaning ? 5.1 : 6) - (a.sort.nattdjur ? 0.3 : 0);      // så långt från mitten de kan gå
+const hemRadie = a => (a.vaning ? 5.1 : 6) * a.falt.s - (a.sort.nattdjur ? 0.3 : 0);      // så långt från mitten de kan gå
 function platsIFaltet(a) {                                    // en slumpad plats i samma magnetfält
   const v = slump(0, VARV), r = Math.sqrt(Math.random()) * hemRadie(a);
   return { x: a.falt.x + Math.cos(v) * r, z: a.falt.z + Math.sin(v) * r };
 }
-const spelarenArInne = a => spelar && !sover && Math.hypot(spelare.x - a.falt.x, spelare.z - a.falt.z) < KUPOL - 0.5 && Math.abs(spelare.y - a.vaning * VANING_Y) < 3;
+const spelarenArInne = a => spelar && !sover && Math.hypot(spelare.x - a.falt.x, spelare.z - a.falt.z) < a.falt.r - 0.5 && Math.abs(spelare.y - a.vaning * VANING_Y) < 3;
 function uppdateraHemma(a, dt, tid, dragen) {
   const p = a.g.position, s = a.sort, st = s.storlek * 0.7, golv = a.vaning * VANING_Y, mat = matFor(a), grannar = aliens.filter(b => b !== a && b.falt === a.falt && b.vaning === a.vaning && b.lage === 'hemma');
   a.glad = Math.max(0, a.glad - dt);

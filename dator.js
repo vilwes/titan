@@ -13,6 +13,7 @@ const HUR = [
   ['Sälj saker', 'Skjut in saker i hålet på säljmaskinen i basen, så får du ystron. Skugga är värd mest.'],
   ['Magnetfält', 'Tryck F vid en tom plats. Där kan du bygga ett magnetfält eller en trädgård. Det kostar ystron.'],
   ['Experiment', 'Bygg en experimentmaskin i labbet och undersök 6 olika saker. Då får du en nyckel!'],
+  ['Stora magnetfält', 'Hjälp mig 3 gånger, så får du två stora magnetfält! De finns utanför labbet. Gå till höger när du kommer ut och följ skyltarna.'],
 ];
 const OM_TITAN = [
   ['Hur stor är Titan?', 'Titan är Saturnus största måne. Den är till och med större än planeten Merkurius!'],
@@ -257,6 +258,23 @@ function behoverNagot() {
   huvudval();
   spara();
 }
+function oppnaStora() { for (const f of falten) if (f.s > 1) sattNiva(f, 1); }   // presenten: två stora magnetfält
+{                                                             // skyltarna som visar vägen dit: [x, z, mot x, mot z]
+  const [x, z] = franGrotta(-4.5, 6.5);
+  for (const [a, b, mx, mz] of [[x, z, 50, 7], [57, 13, 68, -4]]) {
+    const g = new THREE.Group(), v = Math.atan2(b - mz, mx - a), form = new THREE.Shape([[-1.25, -0.48], [1.15, -0.48], [1.75, 0], [1.15, 0.48], [-1.25, 0.48]].map(p => new THREE.Vector2(...p)));
+    lim(g, kantljus(new THREE.MeshPhongMaterial({ vertexColors: true })), [[cyl(0.08, 0.11, 2.4), 0x59616a, 0, 1.1], [new THREE.ExtrudeGeometry(form, { depth: 0.1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.03, bevelSegments: 2 }), 0xe8702a, 0, 1.95, 0.08]]);
+    for (const s of [0, 1]) {
+      const t = textskylt('Stora magnetfält', 2.2, '#1f2a33', '#7ff5e6');
+      t.position.set(-0.05, 1.95, s ? 0.035 : 0.225);
+      t.rotation.y = s * Math.PI;
+      g.add(t);
+    }
+    g.position.set(a, mark(a, b), b);
+    g.rotation.y = v;
+    scen.add(g);
+  }
+}
 function skickaTillAnton() {
   const b = dator.bestallning, fore = vald;
   while (b.fatt < b.antal && antalIHotbar(b.typ)) {
@@ -274,7 +292,13 @@ function skickaTillAnton() {
   else {
     pengar += b.lon;
     dator.bestallning = null;
-    antonSager('Tack så mycket, det var precis vad jag behövde! Här får du {n} ystron.', 'tack', b.lon);
+    const kvar = 3 - ++antonHjalpt;                           // tredje gången får man de stora magnetfälten
+    if (kvar === 0) oppnaStora();
+    else for (const f of falten) if (f.s > 1) ritaSkylt(f);
+    antonSager(kvar > 1 ? 'Tack så mycket! Här får du {n} ystron. Hjälp mig två gånger till, så får du två stora magnetfält!'
+      : kvar === 1 ? 'Tack så mycket! Här får du {n} ystron. Hjälp mig en gång till, så får du två stora magnetfält!'
+      : kvar === 0 ? 'Nu har du hjälpt mig 3 gånger! Här får du {n} ystron och två stora magnetfält. De finns utanför labbet. Gå till höger när du kommer ut!'
+      : 'Tack så mycket, det var precis vad jag behövde! Här får du {n} ystron.', 'tack', b.lon);
     melodi([523, 659, 784, 1047, 1319]);
   }
   huvudval();

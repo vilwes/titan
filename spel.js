@@ -133,6 +133,11 @@ const GANGAR = [                                              // [från x, från
   [-35, -130, -90, -100, 7.5], [-118, -65, -135, 5, 7.5], [35, -130, 90, -90, 7.5], [118, -55, 138, 5, 7.5],
   [30, 135, 95, 100, 7.5], [-30, 135, -95, 100, 7.5],
 ];
+// De två stora magnetfälten utanför labbet, som man får när man har hjälpt MR. Anton 3 gånger [x, z, hur stora]
+const STORA = [[68, -14, 1.5], [95, -17, 1.5]];
+for (const [x, z] of STORA) RUM.push([x, z, 18]);
+GANGAR.push([50, 6, 68, -4, 8]);
+const vidStora = (x, z, r = 20) => x > 40 && x < 120 && z > -45 && z < 15 && STORA.some(([a, b]) => Math.hypot(x - a, z - b) < r);
 const KLIPPOR = [[-17, -126, 5], [19, -150, 6], [104, 40, 4.5], [-108, 92, 5], [-104, -103, 4], [121, -92, 5], [11, 148, 6]];   // [x, z, storlek]
 
 // Hur långt det är till närmaste bergvägg. Minus = öppen mark, plus = inne i berget
@@ -183,6 +188,7 @@ const iSmasjo = (x, z, kant = 0) => x > 70 && z < -45 && SMASJOAR.find(([a, b, r
 function mark(x, z) {
   let h = 3 * Math.sin(x * 0.05) * Math.cos(z * 0.06) + 1.3 * Math.sin(x * 0.11 + z * 0.08) + 0.5 * Math.sin(z * 0.23 - x * 0.1);
   h *= mjuk(37, 56, Math.hypot(x, z + 4));                              // platt vid basen
+  if (x > 40 && x < 120 && z > -45 && z < 15) for (const [a, b] of STORA) h *= mjuk(15.5, 24, Math.hypot(x - a, z - b));   // och vid de stora magnetfälten
   const dyn = dynomrade(x, z);
   if (dyn > 0) h = h * (1 - 0.6 * dyn) + 3.2 * dyn * dynform(x, z);     // långa stenkullar
   const sjoAvst = Math.hypot(x - 140, z - 60), sjo = 1 - mjuk(25, 60, sjoAvst);
@@ -380,7 +386,7 @@ function krockaVagg(p, y, radie) {
 // Golvet under dig: marken, en övervåning eller rymdskeppet
 function golvHojd(x, z, y) {
   let g = mark(x, z);
-  for (const f of falten) if (f.niva > 1 && y >= VANING_Y - 0.5 && Math.hypot(x - f.x, z - f.z) < GOLV2) g = Math.max(g, VANING_Y);
+  for (const f of falten) if (f.niva > 1 && y >= VANING_Y - 0.5 && Math.hypot(x - f.x, z - f.z) < GOLV2 * f.s) g = Math.max(g, VANING_Y);
   if (y < GROTTA.golv + 7 && iGrottan({ x, z })) return GROTTA.golv;
   return Math.max(g, skeppsgolv(x, z));
 }
@@ -389,7 +395,7 @@ const iVagg = p => p.y < mark(p.x, p.z) && bergAvst(p.x, p.z) > 0;
 function golvEmellan(p, q) {
   if ((p.y - VANING_Y) * (q.y - VANING_Y) >= 0) return false;
   const k = (VANING_Y - p.y) / (q.y - p.y), x = p.x + (q.x - p.x) * k, z = p.z + (q.z - p.z) * k;
-  return falten.some(f => f.niva > 1 && Math.hypot(x - f.x, z - f.z) < GOLV2);
+  return falten.some(f => f.niva > 1 && Math.hypot(x - f.x, z - f.z) < GOLV2 * f.s);
 }
 const forePos = new THREE.Vector3();
 function studsaGolv(p, fart, dt) {                            // något som flyger studsar mot taket, eller landar på golvet
@@ -490,7 +496,7 @@ const glansMat = new THREE.SpriteMaterial({ blending: THREE.AdditiveBlending, tr
     scen.add(stolpe, glob, glans);
     lampor.push(glob.position);
   };
-  GANGAR.forEach(([ax, az, bx, bz, w], i) => {                // längs gångarna
+  GANGAR.slice(0, 10).forEach(([ax, az, bx, bz, w], i) => {                // längs gångarna
     const l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l, antal = Math.round(l / 28);
     for (let k = 0; k <= antal; k++) { const s = (k + i) % 2 ? 1 : -1, q = k / antal; satt(ax + (bx - ax) * q + nx * s * w, az + (bz - az) * q + nz * s * w); }
   });
@@ -572,7 +578,7 @@ function stenGeo() {
     let x, z;
     const vidFlod = i % 3 === 0;                              // en tredjedel ligger i och runt flodfårorna
     do { x = slump(-VARLD, VARLD); z = slump(-VARLD, VARLD); if (vidFlod) { const f = FLODER[i % FLODER.length], k = Math.random(); x = f.ax + f.ux * k + slump(-6, 6); z = f.az + f.uz * k + slump(-6, 6); } }
-    while (Math.hypot(x, z + 4) < 38 || Math.hypot(x, z) > VARLD || krockaVagg({ x, z }, -99, 1.5));
+    while (vidStora(x, z, 15) || Math.hypot(x, z + 4) < 38 || Math.hypot(x, z) > VARLD || krockaVagg({ x, z }, -99, 1.5));
     const s = vidFlod ? slump(0.12, 0.55) : slump(0.15, 1) ** 1.5 * 1.3;
     d.position.set(x, mark(x, z) + s * 0.1, z);
     d.rotation.set(slump(-0.3, 0.3), slump(0, 6), slump(-0.3, 0.3));
@@ -623,7 +629,7 @@ function stro(antal, delar, plats, storlek) {
   const nat = delar.map(([geo, mat]) => new THREE.InstancedMesh(geo, mat, antal)), d = new THREE.Object3D(), platser = [];
   for (let i = 0; i < antal; i++) {
     let x, z, forsok = 0;
-    do { [x, z] = plats(i); } while (++forsok < 60 && (Math.hypot(x, z + 4) < 38 || Math.hypot(x - GROTTA.x, z - GROTTA.z) < 9 || mark(x, z) < SJO_Y + 0.5 || Math.hypot(x, z) > VARLD || krockaVagg({ x, z }, -99, 1.5)));
+    do { [x, z] = plats(i); } while (++forsok < 60 && (Math.hypot(x, z + 4) < 38 || vidStora(x, z) || Math.hypot(x - GROTTA.x, z - GROTTA.z) < 9 || mark(x, z) < SJO_Y + 0.5 || Math.hypot(x, z) > VARLD || krockaVagg({ x, z }, -99, 1.5)));
     d.position.set(x, mark(x, z) - 0.1, z);
     d.rotation.set(slump(-0.15, 0.15), slump(0, 6), slump(-0.15, 0.15));
     d.scale.setScalar(slump(...storlek));
@@ -718,7 +724,7 @@ function odla(typ, plats) {                                   // plats(nr) ger {
 {
   let cx = 0, cz = 0;
   odla('svamp', nr => {
-    if (nr % 5 === 0) do { cx = slump(-205, 205); cz = slump(-205, 205); } while (bergAvst(cx, cz) > -4 || Math.hypot(cx, cz + 4) < 50 || mark(cx, cz) < SJO_Y + 0.5);
+    if (nr % 5 === 0) do { cx = slump(-205, 205); cz = slump(-205, 205); } while (bergAvst(cx, cz) > -4 || vidStora(cx, cz, 24) || Math.hypot(cx, cz + 4) < 50 || mark(cx, cz) < SJO_Y + 0.5);
     const p = { x: cx + slump(-4, 4), z: cz + slump(-4, 4) };
     krockaVagg(p, 0, 1);
     return { ...p, y: mark(p.x, p.z) - 0.08, storlek: slump(0.7, 1.7) };
@@ -896,7 +902,9 @@ function uppdateraOmgivning(dt, tid) {
 
 // ---------- Basen: de magiska magnetfälten ----------
 // Platserna där man kan bygga [x, z]. Den första är byggd från början.
-const TOMTER = [[0, 0], [-20, 0], [20, 0], [-20, -23], [0, -23], [20, -23]];
+const TOMTER = [[0, 0], [-20, 0], [20, 0], [-20, -23], [0, -23], [20, -23], ...STORA];
+let antonHjalpt = 0;                                          // så många gånger du har hjälpt MR. Anton (dator.js)
+const lastFalt = f => f.s > 1 && antonHjalpt < 3;
 const VANING_Y = 5.5, GOLV2 = 6.78;                           // övervåningens höjd och storlek
 const faltMat = new THREE.ShaderMaterial({                    // lyser starkare i kanterna, som en såpbubbla
   transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -933,7 +941,8 @@ const morkMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: fal
   y.encoding = THREE.sRGBEncoding;
   return y;
 })() });
-const falten = TOMTER.map(([x, z]) => {
+const falten = TOMTER.map(([x, z, s = 1]) => {                // s = hur stort det är
+  const r = KUPOL * s, fram = r + 2.2;
   const plats = new THREE.Group(), hus = new THREE.Group(), kant = new THREE.Group(), ovan = new THREE.Group();
   plats.position.set(x, 0, z);
   const skal = new THREE.Group();                             // kupolen och dess ringar
@@ -958,6 +967,10 @@ const falten = TOMTER.map(([x, z]) => {
   luckring.position.set(5.2, VANING_Y, 0);
   ovan.add(golv, golvkant, hiss, lucka, luckring);
   hus.add(skal, fot, ovan);
+  skal.scale.setScalar(s);
+  fot.scale.set(s, 1, s);
+  ovan.scale.set(s, 1, s);
+  kant.scale.set(s, 1, s);
   // Streckad kant som visar en tom plats
   for (let i = 0; i < 16; i++) {
     const s = new THREE.Mesh(new THREE.TorusGeometry(KUPOL, 0.13, 6, 6, VARV / 30).rotateX(Math.PI / 2), kantMat);
@@ -973,28 +986,28 @@ const falten = TOMTER.map(([x, z]) => {
   // Knappen man trycker på
   const pelarfot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 1.1, 12), new THREE.MeshPhongMaterial({ color: 0x4a5563 }));
   const knapp = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.18, 20), new THREE.MeshPhongMaterial({ color: 0x22cc66, emissive: 0x117733 }));
-  pelarfot.position.set(0, 0.55, KUPOL + 2.2);
-  knapp.position.set(0, 1.18, KUPOL + 2.2);
+  pelarfot.position.set(0, 0.55, fram);
+  knapp.position.set(0, 1.18, fram);
   const duk = document.createElement('canvas');
   duk.width = 512; duk.height = 128;
   const skylt = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(duk), transparent: true, depthWrite: false }));
-  skylt.position.set(0, 2.3, KUPOL + 2.2);
+  skylt.position.set(0, 2.3, fram);
   skylt.scale.set(3.6, 0.9, 1);
   plats.add(hus, kant, pelarfot, knapp, skylt);
   scen.add(plats);
-  return { x, z, knappX: x, knappZ: z + KUPOL + 2.2, niva: 0, vaxer: 1, hojd: 1, mork: false, morker, hus, kant, ovan, skal, ringar, knapp, skylt, duk };
+  return { x, z, s, r, knappX: x, knappZ: z + fram, niva: 0, vaxer: 1, hojd: 1, mork: false, morker, hus, kant, ovan, skal, ringar, knapp, skylt, duk };
 });
-const knapptext = f => T(f.niva ? 'Ändra magnetfältet' : f.odling ? 'Ändra trädgården' : 'Bygg');
+const knapptext = f => lastFalt(f) ? T('MR. Anton: {n}/3', antonHjalpt) : T(f.niva ? 'Ändra magnetfältet' : f.odling ? 'Ändra trädgården' : f.forrad ? 'Öppna förrådet' : 'Bygg');
 function sattNiva(f, niva) {                                  // 0 = tom plats, 1 = magnetfält, 2 = med övervåning
   f.niva = niva;
   f.vaxer = 0;
   f.hus.visible = niva > 0;
-  const byggd = niva > 0 || !!f.odling;                       // magnetfält eller trädgård
+  const byggd = niva > 0 || !!f.odling || !!f.forrad;         // magnetfält, trädgård eller förråd
   f.kant.visible = !byggd;
   f.ovan.visible = niva > 1;
-  f.knapp.material.color.set(byggd ? 0xffb13d : 0x22cc66);
-  f.knapp.material.emissive.set(byggd ? 0x885010 : 0x117733);
-  if (niva < 2) f.skal.scale.y = 1;
+  f.knapp.material.color.set(byggd ? 0xffb13d : lastFalt(f) ? 0x8a8f96 : 0x22cc66);
+  f.knapp.material.emissive.set(byggd ? 0x885010 : lastFalt(f) ? 0x222222 : 0x117733);
+  if (niva < 2) f.skal.scale.y = f.s;
   if (byggd && !f.lampa) lampor.push(f.lampa = new THREE.Vector3(f.x, 6, f.z));
   if (!byggd && f.lampa) { lampor.splice(lampor.indexOf(f.lampa), 1); f.lampa = null; }
   ritaSkylt(f);
@@ -1004,7 +1017,7 @@ function ritaSkylt(f) {
   c.clearRect(0, 0, 512, 128);
   c.fillStyle = '#1c0d06d0';
   c.fillRect(0, 14, 512, 100);
-  c.fillStyle = f.niva || f.odling ? '#ffcf6b' : '#7dffb0';
+  c.fillStyle = f.niva || f.odling || f.forrad ? '#ffcf6b' : '#7dffb0';
   const text = knapptext(f), stil = px => `bold ${px}px Trebuchet MS, sans-serif`;
   c.font = stil(52);
   c.font = stil(Math.min(52, Math.floor(52 * 480 / c.measureText(text).width)));   // långa ord blir mindre så de får plats
@@ -1051,13 +1064,14 @@ function rivNer(f, niva) {
     if (laggIHotbar(a.sortnamn)) { a.lage = 'hotbar'; a.g.visible = false; inne++; continue; }
     const p = a.g.position;                                   // fullt: den hoppar ut och blir fri
     p.x = f.x + slump(-4, 4);
-    p.z = f.z + KUPOL + slump(3, 6);
+    p.z = f.z + f.r + slump(3, 6);
     p.y = mark(p.x, p.z);
     a.g.scale.setScalar(a.sort.storlek);
     Object.assign(a, { lage: 'fri', hojd: 0, vy: 0, paus: 1, hemX: p.x, hemZ: p.z });
     ute++;
   }
   if (niva === 0) sattMorkt(f, false);
+  if (niva === 0 && f.robot) bytRobot(f);                     // 6-79 följer med (forrad.js)
   sattNiva(f, niva);
   jordsprut(f.x, 1, f.z, 40, 0x7ff5e6, 1.5);
   melodi([554, 440, 330]);
@@ -1076,7 +1090,7 @@ function uppdateraFalt(dt, tid) {
   for (const f of falten) {
     f.vaxer = Math.min(1, f.vaxer + dt * 1.2);
     if (f.niva === 1) f.hus.scale.setScalar(0.05 + 0.95 * mjuk(0, 1, f.vaxer));
-    if (f.niva === 2) { f.hus.scale.setScalar(1); f.skal.scale.y = 1 + 0.3 * mjuk(0, 1, f.vaxer); }
+    if (f.niva === 2) { f.hus.scale.setScalar(1); f.skal.scale.y = f.s * (1 + 0.3 * mjuk(0, 1, f.vaxer)); }
     f.knapp.position.y = 1.18 - 0.09 * (1 - f.vaxer);
     f.ringar.forEach((r, i) => { r.rotation.y = tid * 0.4 + i * Math.PI / 3; });
   }
@@ -1493,7 +1507,7 @@ function uppdateraAlien(a, dt, tid, dragen) {
     if (q) { const x = p.x - q[0], z = p.z - q[1], d = Math.hypot(x, z) || 1; p.x = q[0] + x / d * q[2]; p.z = q[1] + z / d * q[2]; }
   }
   for (const f of falten) {                                   // vilda aliens kommer inte in i magnetfälten
-    const fx = p.x - f.x, fz = p.z - f.z, d = Math.hypot(fx, fz) || 1, r = KUPOL + 2;
+    const fx = p.x - f.x, fz = p.z - f.z, d = Math.hypot(fx, fz) || 1, r = f.r + 2;
     if (f.niva > 0 && d < r) { p.x = f.x + fx / d * r; p.z = f.z + fz / d * r; }
   }
   if (a.glad > 0 && a.hojd <= 0 && !dragen && !iVatten && !s.gar && !s.nattdjur) a.vy = 5;
@@ -1533,8 +1547,8 @@ function flyttaSkott(pos, fart, dt) {
 // Vad träffar skottet? Ett magnetfält (och vilken våning), berg eller mark
 function skottTraff(p) {
   for (const f of falten) {
-    const hog = KUPOL * (f.niva > 1 ? 1.3 : 1);
-    if (f.niva > 0 && (Math.hypot(p.x - f.x, p.z - f.z) / KUPOL) ** 2 + (p.y / hog) ** 2 < 1) return { f, v: f.niva > 1 && p.y > VANING_Y - 0.3 ? 1 : 0 };
+    const hog = f.r * (f.niva > 1 ? 1.3 : 1);
+    if (f.niva > 0 && (Math.hypot(p.x - f.x, p.z - f.z) / f.r) ** 2 + (p.y / hog) ** 2 < 1) return { f, v: f.niva > 1 && p.y > VANING_Y - 0.3 ? 1 : 0 };
   }
   if (iVagg(p)) return { berg: true };
   if (p.y <= Math.max(mark(p.x, p.z), SJO_Y)) return { mark: true };
@@ -1548,6 +1562,8 @@ function flygSkott(a, dt) {
   studsaGolv(p, a.fart, dt);
   const maskin = saljTraff(p, a.fart, dt);
   if (maskin) { studsaButik(p, a.fart, dt); if (maskin.salj) prata('Aliens går inte att sälja!', 4); }
+  const lager = forradTraff(p, a.fart, dt);
+  if (lager) { studsaForrad(p, a.fart, dt); if (lager.lagg) prata('Bara saker som aliens har tappat får plats i förrådet.', 5); }
   a.g.rotation.x += dt * 9;
   const ut = Math.hypot(p.x, p.z);
   if (ut > VARLD - 10) { p.x *= (VARLD - 10) / ut; p.z *= (VARLD - 10) / ut; }
@@ -1682,6 +1698,7 @@ function uppdateraMat(dt) {
     if (m.lage === 'skjuten') {
       flyttaSkott(p, m.fart, dt);
       studsaGolv(p, m.fart, dt);
+      if (laggIForrad(m, dt)) continue;                       // hålet på förrådets baksida (forrad.js)
       if (saljMat(m, dt)) continue;                           // rakt in i säljmaskinen
       m.g.rotation.x += dt * 8;
       if (iVagg(p)) { m.fart.set(-m.fart.x * 0.3, Math.min(0, m.fart.y), -m.fart.z * 0.3); krockaVagg(p, 0, 0.5); }
@@ -1691,15 +1708,17 @@ function uppdateraMat(dt) {
         m.lage = 'ligger';
         m.t = 0;
         m.g.rotation.x = 0;
-        m.falt = falten.find(f => f.niva > 0 && Math.hypot(p.x - f.x, p.z - f.z) < KUPOL) || null;
+        m.falt = falten.find(f => f.niva > 0 && Math.hypot(p.x - f.x, p.z - f.z) < f.r) || null;
         m.vaning = m.falt && p.y > VANING_Y - 1 ? 1 : 0;
         matTillMatt(m);
       }
     }
     const atare = aliens.find(a => a.sort.mat === m.typ && humor(a) && a.tp <= 0 && a.dyk <= 0 && (a.lage === 'fri' || a.lage === 'hemma') && mitt(a).distanceTo(p) < 1.1 + a.sort.storlek * 0.7);
     if (atare) { at(atare, m); continue; }
-    if (m.lage === 'ligger') {                                // ligger kvar tills någon tar den eller äter upp den
-      m.falt = falten.find(f => f.niva > 0 && Math.hypot(p.x - f.x, p.z - f.z) < KUPOL) || null;
+    if (m.lage === 'ligger') {
+      if (p.y < 1) krockaForrad(p);                           // inget ska fastna inne i förrådet
+      // ligger kvar tills någon tar den eller äter upp den
+      m.falt = falten.find(f => f.niva > 0 && Math.hypot(p.x - f.x, p.z - f.z) < f.r) || null;
       if (m.vaning && !(m.falt && m.falt.niva > 1)) { m.lage = 'skjuten'; m.vaning = 0; m.fart.set(0, 0, 0); }   // övervåningen är borttagen, så den ramlar ner
       m.g.visible = Math.hypot(p.x - kamera.position.x, p.z - kamera.position.z) < 130;   // ritas bara när du är i närheten
     }
@@ -1740,17 +1759,17 @@ function ritaSikte(typ) {
   for (let i = 0; i < 240 && !traff; i++) {
     flyttaSkott(pos, fart, 1 / 40);
     if (i > 2 && i % 3 === 0 && n < SIKTPRICKAR) p.setXYZ(n++, pos.x, pos.y, pos.z);
-    traff = saljTraff(pos, fart, 1 / 40) || skottTraff(pos);
+    traff = saljTraff(pos, fart, 1 / 40) || forradTraff(pos, fart, 1 / 40) || skottTraff(pos);
   }
   siktGeo.setDrawRange(0, n);
   p.needsUpdate = true;
   const bor = MATSORTER[typ] && traff && traff.f && sortPa(traff.f, traff.v), ater = bor && ALIENSORTER[bor].mat === typ;      // bor det någon där som äter maten?
-  const farg = traff && traff.salj ? (PRISER[typ] ? 0x5dffb0 : 0xff4d4d) : !traff || !traff.f || (MATSORTER[typ] && !ater) ? 0xffffff : ater || farBo(traff, typ) ? 0x5dffb0 : 0xff4d4d;   // grön = träff, röd = upptaget
+  const ihal = traff && (traff.salj || traff.lagg), farg = ihal ? (PRISER[typ] ? 0x5dffb0 : 0xff4d4d) : !traff || !traff.f || (MATSORTER[typ] && !ater) ? 0xffffff : ater || farBo(traff, typ) ? 0x5dffb0 : 0xff4d4d;   // grön = träff, röd = upptaget
   siktMat.color.set(farg);
   siktring.material.color.set(farg);
   siktring.visible = !!traff && pos.distanceTo(kamera.position) > 3;   // för nära blir ringen jättestor
   siktring.position.copy(pos);
-  if (traff && traff.salj) siktring.rotation.set(Math.PI / 2, BUTIK.vrid, 0, 'YXZ'); else siktring.rotation.set(0, 0, 0);   // mot hålet
+  if (ihal) siktring.rotation.set(Math.PI / 2, traff.salj ? BUTIK.vrid : Math.PI, 0, 'YXZ'); else siktring.rotation.set(0, 0, 0);   // mot hålet
 }
 
 // ---------- Ljud ----------
@@ -2033,9 +2052,10 @@ function flyttaSpelare(dt) {
   if (!krockaGrotta(s)) krockaVagg(s, s.y, 1.2);
   krockaSkepp(s);
   krockaMobler(s);                                            // sängen och skrivbordet (dator.js)
+  krockaForrad(s);                                            // förrådet (forrad.js)
   krockaButik(s);                                             // säljmaskinen (salj.js)
-  for (const f of falten) if (f.niva > 1 && s.y < VANING_Y - 0.1 && Math.hypot(s.x - f.x - 5.2, s.z - f.z) < 1.3) { s.vy = 7; s.paMarken = false; }   // ljushissen
-  const iHissen = falten.some(f => f.niva > 1 && Math.hypot(s.x - f.x - 5.2, s.z - f.z) < 1.3), underGolv = s.y < VANING_Y - 0.5 && !iHissen && falten.some(f => f.niva > 1 && Math.hypot(s.x - f.x, s.z - f.z) < GOLV2);
+  for (const f of falten) if (f.niva > 1 && s.y < VANING_Y - 0.1 && Math.hypot(s.x - f.x - 5.2 * f.s, s.z - f.z) < 1.3 * f.s) { s.vy = 7; s.paMarken = false; }   // ljushissen
+  const iHissen = falten.some(f => f.niva > 1 && Math.hypot(s.x - f.x - 5.2 * f.s, s.z - f.z) < 1.3 * f.s), underGolv = s.y < VANING_Y - 0.5 && !iHissen && falten.some(f => f.niva > 1 && Math.hypot(s.x - f.x, s.z - f.z) < GOLV2 * f.s);
   const golv = Math.max(golvHojd(s.x, s.z, s.y), SJO_Y - 1.3);         // i djupt vatten flyter du med huvudet ovanför ytan
   s.vy -= I.gravitation * dt;
   s.y += s.vy * dt;
@@ -2110,6 +2130,7 @@ function uppdatera(dt, tid) {
   ritaSikte(!aktiv && hotbar[vald].typ);
   if (!tranar) uppdateraHunger(dt);
   uppdateraExperiment(dt, tid);
+  uppdateraRobotar(dt, tid);                                  // 6-79 samlar saker (forrad.js)
   butik.virvel.rotation.z = -tid * 2;
   for (const a of [...aliens]) { uppdateraAlien(a, dt, tid, a === dragen); uppdateraSkugga(a); alienLiv(a, dt, tid, a === dragen); }
   if (dragen) {
